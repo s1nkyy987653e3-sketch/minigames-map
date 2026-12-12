@@ -417,9 +417,9 @@ def write_region(path, rx, rz):
 
 # ---------- floating title: invisible marker armor stands with custom names ----------
 TITLE_LINES = [
-    ("TIKTOK MINIGAMES", "gold", 81.0),
-    ("DEVELOPER: S1NKYY", "aqua", 80.6),
-    ("LOBBY", "red", 80.2),
+    ("TIKTOK MINIGAMES", "gold", 65.8),
+    ("DEVELOPER: S1NKYY", "aqua", 65.4),
+    ("LOBBY", "red", 65.0),
 ]
 
 
