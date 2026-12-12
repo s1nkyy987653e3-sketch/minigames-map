@@ -17,7 +17,7 @@ WORLD_NAME = "TikTok Minigames"
 
 # ---------- minimal NBT writer ----------
 TAG_END, TAG_BYTE, TAG_INT, TAG_LONG, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 1, 3, 4, 8, 9, 10
-TAG_DOUBLE, TAG_LONG_ARRAY = 6, 12
+TAG_FLOAT, TAG_DOUBLE, TAG_LONG_ARRAY = 5, 6, 12
 
 
 def _str(s):
@@ -32,6 +32,8 @@ def _payload(tag, value):
         return struct.pack(">i", value)
     if tag == TAG_LONG:
         return struct.pack(">q", value)
+    if tag == TAG_FLOAT:
+        return struct.pack(">f", value)
     if tag == TAG_DOUBLE:
         return struct.pack(">d", value)
     if tag == TAG_STRING:
@@ -75,8 +77,9 @@ def level_dat():
         "DayTime": (TAG_LONG, 6000),
         "LastPlayed": (TAG_LONG, now_ms),
         "SpawnX": (TAG_INT, 0),
-        "SpawnY": (TAG_INT, 64),                 # on the lobby floor, south of the desk
-        "SpawnZ": (TAG_INT, 44),
+        "SpawnY": (TAG_INT, 64),                 # on the lobby floor
+        "SpawnZ": (TAG_INT, 10),                 # player looks toward the mountains (+Z)
+        "SpawnAngle": (TAG_FLOAT, 0.0),          # yaw 0 = facing south (+Z), back to the tree
         "WorldBorder": (TAG_COMPOUND, {          # matches the barrier ring + mountains
             "CenterX": (TAG_DOUBLE, 0.0),
             "CenterZ": (TAG_DOUBLE, 0.0),
@@ -86,7 +89,6 @@ def level_dat():
             "WarningBlocks": (TAG_INT, 5),
             "WarningTime": (TAG_INT, 15),
         }),
-        "SpawnAngle": (TAG_INT, 0),
         "WorldGenSettings": (TAG_COMPOUND, {
             "bonus_chest": (TAG_BYTE, 0),
             "seed": (TAG_LONG, 1337),
