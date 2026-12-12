@@ -21,8 +21,8 @@ import zlib
 
 import numpy as np
 
-from create_world import (TAG_BYTE, TAG_COMPOUND, TAG_INT, TAG_LIST, TAG_LONG,
-                          TAG_LONG_ARRAY, TAG_STRING, TAG_END, nbt_root)
+from create_world import (TAG_BYTE, TAG_COMPOUND, TAG_DOUBLE, TAG_FLOAT, TAG_INT, TAG_INT_ARRAY,
+                          TAG_LIST, TAG_LONG, TAG_LONG_ARRAY, TAG_STRING, TAG_END, nbt_root)
 
 DATA_VERSION = 3700                 # Minecraft 1.20.4
 OFF = 112                           # block x/z -112..111  -> array index 0..223
@@ -264,10 +264,6 @@ def build_black_wall_and_title():
     for x in range(-2, 3):
         for y in range(64, 67):
             put(x, y, 21, "minecraft:black_concrete")
-    # floating title behind the spawn (z=6), three lines
-    floating_text("TIKTOK MINIGAMES", 81, 6, "minecraft:gold_block")
-    floating_text("DEVELOPER: S1NKYY", 75, 6, "minecraft:diamond_block")
-    floating_text("LOBBY", 69, 6, "minecraft:redstone_block")
 
 
 # ---------- chunk / region writing ----------
@@ -419,6 +415,64 @@ def write_region(path, rx, rz):
         f.write(bytes(locs) + bytes(tss) + body)
 
 
+# ---------- floating title: invisible marker armor stands with custom names ----------
+TITLE_LINES = [
+    ("TIKTOK MINIGAMES", "gold", 81.0),
+    ("DEVELOPER: S1NKYY", "aqua", 80.6),
+    ("LOBBY", "red", 80.2),
+]
+
+
+def title_entities(rng):
+    """Invisible, no-gravity, marker armor stands behind the spawn (x=0.5, z=6.5)."""
+    out = []
+    for text, color, y in TITLE_LINES:
+        uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+        out.append({
+            "id": (TAG_STRING, "minecraft:armor_stand"),
+            "UUID": (TAG_INT_ARRAY, uuid),
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [0.5, y, 6.5])),
+            "Motion": (TAG_LIST, (TAG_DOUBLE, [0.0, 0.0, 0.0])),
+            "Rotation": (TAG_LIST, (TAG_FLOAT, [0.0, 0.0])),
+            "OnGround": (TAG_BYTE, 0),
+            "Invisible": (TAG_BYTE, 1),
+            "Marker": (TAG_BYTE, 1),
+            "NoGravity": (TAG_BYTE, 1),
+            "Invulnerable": (TAG_BYTE, 1),
+            "Silent": (TAG_BYTE, 1),
+            "CustomName": (TAG_STRING, '{"text":"%s","color":"%s","bold":true}' % (text, color)),
+            "CustomNameVisible": (TAG_BYTE, 1),
+        })
+    return out
+
+
+def write_entity_region(path, rx, rz, entities_by_chunk):
+    """Writes entities/r.x.z.mca; only chunks listed in entities_by_chunk get data."""
+    locs = bytearray(4096)
+    tss = bytearray(4096)
+    body = b""
+    offset = 2
+    now = int(time.time())
+    for (cx, cz), ents in sorted(entities_by_chunk.items()):
+        if cx >> 5 != rx or cz >> 5 != rz:
+            continue
+        root = {"DataVersion": (TAG_INT, DATA_VERSION),
+                "Position": (TAG_INT_ARRAY, [cx, cz]),
+                "Entities": (TAG_LIST, (TAG_COMPOUND, ents))}
+        data = zlib.compress(nbt_root("", root), 6)
+        payload = struct.pack(">IB", len(data) + 1, 2) + data
+        nsec = (len(payload) + 4095) // 4096
+        payload += b"\0" * (nsec * 4096 - len(payload))
+        lx, lz = cx & 31, cz & 31
+        idx = 4 * (lx + lz * 32)
+        locs[idx:idx + 4] = struct.pack(">I", (offset << 8) | nsec)
+        tss[idx:idx + 4] = struct.pack(">I", now)
+        body += payload
+        offset += nsec
+    with open(path, "wb") as f:
+        f.write(bytes(locs) + bytes(tss) + body)
+
+
 def build_regions(out_dir):
     build_terrain()
     build_lobby()
@@ -430,6 +484,18 @@ def build_regions(out_dir):
     for rx in (-1, 0):
         for rz in (-1, 0):
             write_region(os.path.join(out_dir, f"r.{rx}.{rz}.mca"), rx, rz)
+
+    # entities (title armor stands) go to the sibling entities/ folder
+    ent_dir = os.path.join(os.path.dirname(os.path.abspath(out_dir)), "entities")
+    os.makedirs(ent_dir, exist_ok=True)
+    for old in os.listdir(ent_dir):
+        if old.endswith(".mca"):
+            os.remove(os.path.join(ent_dir, old))
+    ents = {(0, 0): title_entities(random.Random(11))}
+    for rx in (-1, 0):
+        for rz in (-1, 0):
+            if any(cx >> 5 == rx and cz >> 5 == rz for (cx, cz) in ents):
+                write_entity_region(os.path.join(ent_dir, f"r.{rx}.{rz}.mca"), rx, rz, ents)
     print("regions written to", os.path.normpath(out_dir), "| palette size", len(names))
 
 
