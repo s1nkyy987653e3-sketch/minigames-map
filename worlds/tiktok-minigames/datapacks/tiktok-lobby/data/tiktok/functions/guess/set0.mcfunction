@@ -1,0 +1,25 @@
+# block set 0: same 12 blocks in front of both players
+setblock -9 130 -4 minecraft:glass
+setblock 9 130 -4 minecraft:glass
+setblock -7 130 -4 minecraft:oak_planks
+setblock 7 130 -4 minecraft:oak_planks
+setblock -5 130 -4 minecraft:cobblestone
+setblock 5 130 -4 minecraft:cobblestone
+setblock -3 130 -4 minecraft:diamond_block
+setblock 3 130 -4 minecraft:diamond_block
+setblock -9 130 0 minecraft:gold_block
+setblock 9 130 0 minecraft:gold_block
+setblock -7 130 0 minecraft:emerald_block
+setblock 7 130 0 minecraft:emerald_block
+setblock -5 130 0 minecraft:obsidian
+setblock 5 130 0 minecraft:obsidian
+setblock -3 130 0 minecraft:bookshelf
+setblock 3 130 0 minecraft:bookshelf
+setblock -9 130 4 minecraft:glowstone
+setblock 9 130 4 minecraft:glowstone
+setblock -7 130 4 minecraft:sea_lantern
+setblock 7 130 4 minecraft:sea_lantern
+setblock -5 130 4 minecraft:melon
+setblock 5 130 4 minecraft:melon
+setblock -3 130 4 minecraft:pumpkin
+setblock 3 130 4 minecraft:pumpkin

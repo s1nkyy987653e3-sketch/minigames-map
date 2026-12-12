@@ -1,0 +1,25 @@
+# block set 3: same 12 blocks in front of both players
+setblock -9 130 -4 minecraft:nether_bricks
+setblock 9 130 -4 minecraft:nether_bricks
+setblock -7 130 -4 minecraft:soul_sand
+setblock 7 130 -4 minecraft:soul_sand
+setblock -5 130 -4 minecraft:magma_block
+setblock 5 130 -4 minecraft:magma_block
+setblock -3 130 -4 minecraft:crying_obsidian
+setblock 3 130 -4 minecraft:crying_obsidian
+setblock -9 130 0 minecraft:end_stone
+setblock 9 130 0 minecraft:end_stone
+setblock -7 130 0 minecraft:purpur_block
+setblock 7 130 0 minecraft:purpur_block
+setblock -5 130 0 minecraft:shroomlight
+setblock 5 130 0 minecraft:shroomlight
+setblock -3 130 0 minecraft:basalt
+setblock 3 130 0 minecraft:basalt
+setblock -9 130 4 minecraft:blackstone
+setblock 9 130 4 minecraft:blackstone
+setblock -7 130 4 minecraft:deepslate
+setblock 7 130 4 minecraft:deepslate
+setblock -5 130 4 minecraft:tuff
+setblock 5 130 4 minecraft:tuff
+setblock -3 130 4 minecraft:chiseled_stone_bricks
+setblock 3 130 4 minecraft:chiseled_stone_bricks

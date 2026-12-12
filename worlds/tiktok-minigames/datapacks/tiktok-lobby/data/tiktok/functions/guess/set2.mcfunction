@@ -1,0 +1,25 @@
+# block set 2: same 12 blocks in front of both players
+setblock -9 130 -4 minecraft:ice
+setblock 9 130 -4 minecraft:ice
+setblock -7 130 -4 minecraft:packed_ice
+setblock 7 130 -4 minecraft:packed_ice
+setblock -5 130 -4 minecraft:snow_block
+setblock 5 130 -4 minecraft:snow_block
+setblock -3 130 -4 minecraft:dirt
+setblock 3 130 -4 minecraft:dirt
+setblock -9 130 0 minecraft:sand
+setblock 9 130 0 minecraft:sand
+setblock -7 130 0 minecraft:gravel
+setblock 7 130 0 minecraft:gravel
+setblock -5 130 0 minecraft:clay
+setblock 5 130 0 minecraft:clay
+setblock -3 130 0 minecraft:mycelium
+setblock 3 130 0 minecraft:mycelium
+setblock -9 130 4 minecraft:podzol
+setblock 9 130 4 minecraft:podzol
+setblock -7 130 4 minecraft:sponge
+setblock 7 130 4 minecraft:sponge
+setblock -5 130 4 minecraft:honeycomb_block
+setblock 5 130 4 minecraft:honeycomb_block
+setblock -3 130 4 minecraft:amethyst_block
+setblock 3 130 4 minecraft:amethyst_block

@@ -286,31 +286,44 @@ def build_team_pads():
             put(x, GROUND, z, "minecraft:lime_concrete")
 
 
-# ---------- Guess the Block arena: sky platform above the lobby (y=129..133) ----------
+# ---------- Guess the Block arena: sky platform above the lobby ----------
+# red stands at (-11.5, 130, 0.5) on the west side, green at (11.5, 130, 0.5) on the east side,
+# a quartz wall at x=0 separates them. Each side has 12 identical blocks in front of the player.
 ARENA_Y = 129
-ARENA_BLOCKS = [
-    "minecraft:glass", "minecraft:oak_planks", "minecraft:cobblestone", "minecraft:diamond_block",
-    "minecraft:gold_block", "minecraft:emerald_block", "minecraft:obsidian", "minecraft:bookshelf",
-    "minecraft:glowstone", "minecraft:sea_lantern", "minecraft:melon", "minecraft:pumpkin",
+RED_SPOT = (-11.5, 130, 0.5)
+GREEN_SPOT = (11.5, 130, 0.5)
+RED_PODIUM = (-11, 130, 3)     # right side of red player (facing east)
+GREEN_PODIUM = (11, 130, -3)   # right side of green player (facing west)
+ARENA_SETS = [
+    ["glass", "oak_planks", "cobblestone", "diamond_block", "gold_block", "emerald_block",
+     "obsidian", "bookshelf", "glowstone", "sea_lantern", "melon", "pumpkin"],
+    ["iron_block", "lapis_block", "redstone_block", "coal_block", "sandstone", "bricks",
+     "prismarine", "netherrack", "quartz_block", "moss_block", "hay_block", "slime_block"],
+    ["ice", "packed_ice", "snow_block", "dirt", "sand", "gravel",
+     "clay", "mycelium", "podzol", "sponge", "honeycomb_block", "amethyst_block"],
+    ["nether_bricks", "soul_sand", "magma_block", "crying_obsidian", "end_stone", "purpur_block",
+     "shroomlight", "basalt", "blackstone", "deepslate", "tuff", "chiseled_stone_bricks"],
 ]
+# 4 columns x 3 rows of option tiles on the red side (x<0); green mirrors them (x>0)
+OPTION_X_RED = [-9, -7, -5, -3]
+OPTION_X_GREEN = [9, 7, 5, 3]
+OPTION_Z = [-4, 0, 4]
 
 
 def build_guess_arena():
-    for x in range(-9, 10):
+    # clear the old arena and lay a floor
+    for x in range(-13, 14):
         for z in range(-9, 10):
             put(x, ARENA_Y, z, "minecraft:smooth_quartz")
-    # 12 cells (4 columns x 3 rows, 3x3 each) with one block type per cell
-    k = 0
-    for z0 in (-5, -1, 3):
-        for x0 in (-7, -3, 1, 5):
-            block = ARENA_BLOCKS[k]
-            k += 1
-            for x in range(x0, x0 + 3):
-                for z in range(z0, z0 + 3):
-                    put(x, ARENA_Y, z, block)
-    # team start spots at the front edge (red left, green right)
-    put(-6, ARENA_Y - 1, -8, "minecraft:red_concrete")
-    put(6, ARENA_Y - 1, -8, "minecraft:lime_concrete")
+            for y in range(ARENA_Y + 1, ARENA_Y + 6):
+                put(x, y, z, "minecraft:air")
+    # wall between the players
+    for z in range(-8, 9):
+        for y in range(130, 133):
+            put(0, y, z, "minecraft:quartz_block")
+    # podiums for the chosen block (one block high, the chosen block sits on top)
+    put(RED_PODIUM[0], ARENA_Y, RED_PODIUM[2], "minecraft:polished_deepslate")
+    put(GREEN_PODIUM[0], ARENA_Y, GREEN_PODIUM[2], "minecraft:polished_deepslate")
 
 
 def build_black_wall_and_title():

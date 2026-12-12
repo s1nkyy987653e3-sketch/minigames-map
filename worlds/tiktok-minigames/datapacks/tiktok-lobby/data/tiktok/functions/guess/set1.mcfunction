@@ -1,0 +1,25 @@
+# block set 1: same 12 blocks in front of both players
+setblock -9 130 -4 minecraft:iron_block
+setblock 9 130 -4 minecraft:iron_block
+setblock -7 130 -4 minecraft:lapis_block
+setblock 7 130 -4 minecraft:lapis_block
+setblock -5 130 -4 minecraft:redstone_block
+setblock 5 130 -4 minecraft:redstone_block
+setblock -3 130 -4 minecraft:coal_block
+setblock 3 130 -4 minecraft:coal_block
+setblock -9 130 0 minecraft:sandstone
+setblock 9 130 0 minecraft:sandstone
+setblock -7 130 0 minecraft:bricks
+setblock 7 130 0 minecraft:bricks
+setblock -5 130 0 minecraft:prismarine
+setblock 5 130 0 minecraft:prismarine
+setblock -3 130 0 minecraft:netherrack
+setblock 3 130 0 minecraft:netherrack
+setblock -9 130 4 minecraft:quartz_block
+setblock 9 130 4 minecraft:quartz_block
+setblock -7 130 4 minecraft:moss_block
+setblock 7 130 4 minecraft:moss_block
+setblock -5 130 4 minecraft:hay_block
+setblock 5 130 4 minecraft:hay_block
+setblock -3 130 4 minecraft:slime_block
+setblock 3 130 4 minecraft:slime_block
