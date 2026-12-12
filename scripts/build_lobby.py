@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Builds the TikTok Minigames lobby as Minecraft Java 1.20.4 Anvil region files.
+
+Layout (block coordinates, Y=64 is the walking level of the lobby):
+  * lobby: circle of radius 46 around (0, 0), smooth quartz plaza, water channels,
+    cherry-blossom tree on a raised platform in the middle, lanterns, cherry trees;
+  * reception desk "Разработчик: s1nkyy" at (5..11, 64..65, 40), signs on it;
+  * spawn at (0, 64, 44);
+  * barrier ring (radius 46..48, height 64..110) closes the lobby;
+  * mountains (no floating islands) start at radius 48 and rise outward behind the barrier;
+  * no portals.
+
+Only numpy and the NBT writer from create_world.py are used.
+"""
+import math
+import os
+import random
+import struct
+import time
+import zlib
+
+import numpy as np
+
+from create_world import (TAG_BYTE, TAG_COMPOUND, TAG_INT, TAG_LIST, TAG_LONG,
+                          TAG_LONG_ARRAY, TAG_STRING, TAG_END, nbt_root)
+
+DATA_VERSION = 3700                 # Minecraft 1.20.4
+OFF = 112                           # block x/z -112..111  -> array index 0..223
+W = 224
+YOFF = 64                           # world y -64..319     -> array index 0..383
+H = 384
+CHUNKS = range(-7, 7)               # chunk x/z -7..6
+LOBBY_R = 46                        # lobby radius (inside barrier)
+WALL_R = 48                         # mountains start here
+GROUND = 63                         # top solid block of the plaza (player stands on y=64)
+
+# ---------- block palette ----------
+names = ["minecraft:air"]
+ids = {"minecraft:air": 0}
+
+
+def bid(name):
+    if name not in ids:
+        ids[name] = len(names)
+        names.append(name)
+    return ids[name]
+
+
+grid = np.zeros((W, H, W), dtype=np.uint16)
+signs = {}                          # (x, y, z) -> (lines_front)
+
+
+def put(x, y, z, name):
+    grid[x + OFF, y + YOFF, z + OFF] = bid(name)
+
+
+def is_air(x, y, z):
+    return grid[x + OFF, y + YOFF, z + OFF] == 0
+
+
+def sign(x, y, z, lines, standing=False):
+    put(x, y, z, "minecraft:oak_sign[rotation=0]" if standing
+        else "minecraft:oak_wall_sign[facing=south]")
+    signs[(x, y, z)] = lines
+
+
+def stripe(x, y, z, name):
+    put(x, y, z, name)
+
+
+# ---------- terrain ----------
+def build_terrain():
+    rng = np.random.default_rng(2026)
+    xs = np.arange(-OFF, OFF)
+    X, Z = np.meshgrid(xs, xs, indexing="ij")
+    R = np.hypot(X, Z)
+
+    # smooth mountain noise
+    n = np.zeros(X.shape)
+    for i in range(6):
+        fx, fz = rng.uniform(0.025, 0.07, 2)
+        px, pz = rng.uniform(0, 2 * np.pi, 2)
+        n += np.sin(fx * X + px) * np.cos(fz * Z + pz) / (i + 1)
+    n /= np.abs(n).max()
+
+    ramp = np.clip((R - WALL_R) / 12.0, 0, 1)
+    S = GROUND + ramp * (20 + 60 * (0.5 + 0.5 * n))
+    S = np.where(R >= 95, np.maximum(S, 150), S)
+    S = np.round(S).astype(int)
+
+    stone, dirt, grass = bid("minecraft:stone"), bid("minecraft:dirt"), bid("minecraft:grass_block")
+    snow, andesite = bid("minecraft:snow_block"), bid("minecraft:andesite")
+    for i in range(W):
+        for j in range(W):
+            r = R[i, j]
+            if r < WALL_R:
+                grid[i, :GROUND + 64, j] = stone          # solid up to y=62
+                continue
+            s = S[i, j]
+            grid[i, :s + 65, j] = stone
+            if s >= 130:
+                top = snow
+            elif s >= 105:
+                top = stone
+            else:
+                top = grass
+                grid[i, s + 62:s + 64, j] = dirt
+            grid[i, s + 64, j] = top
+            if s < 105 and rng.random() < 0.05:
+                grid[i, s + 62:s + 64, j] = andesite
+
+
+def build_lobby():
+    rng = random.Random(7)
+    smooth_quartz = "minecraft:smooth_quartz"
+    quartz_bricks = "minecraft:quartz_bricks"
+
+    # plaza floor (y=63) and basin/pool
+    for i in range(W):
+        for j in range(W):
+            x, z = i - OFF, j - OFF
+            r = math.hypot(x, z)
+            if r >= WALL_R:
+                continue
+            if r >= LOBBY_R:                       # wall base under the barrier
+                stripe(x, GROUND, z, smooth_quartz)
+                continue
+            if 19.5 <= r < 21.5 or 39.5 <= r < 41.5:
+                stripe(x, GROUND, z, quartz_bricks)
+            else:
+                stripe(x, GROUND, z, smooth_quartz)
+            in_path = abs(x) <= 2 and z > 0
+            if 14 <= r < 34 and not in_path:
+                put(x, GROUND - 1, z, "minecraft:quartz_block")
+                put(x, GROUND, z, "minecraft:water")
+
+    # raised tree platform (y=64) with a rim
+    for x in range(-9, 10):
+        for z in range(-9, 10):
+            r = math.hypot(x, z)
+            if r <= 8:
+                put(x, 64, z, "minecraft:polished_deepslate" if r > 7 else smooth_quartz)
+
+    # steps from the path up to the platform
+    for x in (-1, 0, 1):
+        put(x, 64, 9, "minecraft:quartz_stairs[facing=north]")
+
+    # ---- cherry tree ----
+    trunk_r = lambda y: 4 if y == 65 else 3 if y <= 72 else 2 if y <= 80 else 1
+    for y in range(65, 87):
+        rr = trunk_r(y)
+        for dx in range(-rr, rr + 1):
+            for dz in range(-rr, rr + 1):
+                if dx * dx + dz * dz <= rr * rr + 0.5:
+                    put(dx, y, dz, "minecraft:cherry_log[axis=y]")
+
+    branch_ends = []
+    for _ in range(7):
+        ang = rng.uniform(0, 2 * math.pi)
+        dy = rng.uniform(0.25, 0.6)
+        hs = math.sqrt(1 - dy * dy)
+        dx, dz = hs * math.cos(ang), hs * math.sin(ang)
+        length = rng.uniform(9, 13)
+        axis = "x" if abs(dx) >= abs(dz) else "z"
+        x = y = z = 0
+        for i in range(int(length)):
+            x, y, z = round(i * dx), round(82 + i * dy), round(i * dz)
+            put(x, y, z, f"minecraft:cherry_log[axis={axis}]")
+        branch_ends.append((x, y, z, rng.uniform(4.5, 6.0)))
+
+    leaves = []
+    canopy = [(0, 88, 0, 7.0)] + branch_ends
+    for cx, cy, cz, rad in canopy:
+        ir = math.ceil(rad)
+        for dx in range(-ir, ir + 1):
+            for dy in range(-ir, ir + 1):
+                for dz in range(-ir, ir + 1):
+                    if dx * dx + dy * dy + dz * dz <= rad * rad and rng.random() < 0.9:
+                        x, y, z = cx + dx, cy + dy, cz + dz
+                        if is_air(x, y, z):
+                            put(x, y, z, "minecraft:cherry_leaves[persistent=true]")
+                            leaves.append((x, y, z))
+
+    # hanging lanterns under the canopy
+    cands = [(x, y, z) for (x, y, z) in leaves
+             if math.hypot(x, z) <= 12 and is_air(x, y - 1, z) and is_air(x, y - 2, z)]
+    rng.shuffle(cands)
+    for x, y, z in cands[:14]:
+        put(x, y - 1, z, "minecraft:chain[axis=y]")
+        put(x, y - 2, z, "minecraft:lantern[hanging=true]")
+
+    # ---- reception desk: "Разработчик: s1nkyy" ----
+    for x in range(5, 12):
+        put(x, 64, 40, "minecraft:polished_deepslate")
+        put(x, 65, 40, smooth_quartz)
+    sign(8, 65, 41, ['{"text":"★ ЛОББИ ★","color":"gold","bold":true}',
+                     '{"text":"Разработчик:","color":"white"}',
+                     '{"text":"s1nkyy","color":"aqua","bold":true}',
+                     '{"text":"TikTok Minigames","color":"light_purple"}'])
+    sign(8, 66, 40, ['{"text":"Добро пожаловать!","color":"yellow"}',
+                     '{"text":"Разработчик:"}',
+                     '{"text":"s1nkyy","color":"aqua","bold":true}',
+                     ''], standing=True)
+
+    # ---- lanterns on pillars around the plaza ----
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        x, z = round(38 * math.cos(a)), round(38 * math.sin(a))
+        put(x, 64, z, "minecraft:quartz_pillar[axis=y]")
+        put(x, 65, z, "minecraft:quartz_pillar[axis=y]")
+        put(x, 66, z, "minecraft:lantern[hanging=false]")
+
+    # ---- small cherry trees near the rim ----
+    for deg in (5, 50, 140, 185, 230, 275, 320):
+        a = math.radians(deg)
+        x, z = round(42 * math.cos(a)), round(42 * math.sin(a))
+        for y in range(64, 68):
+            put(x, y, z, "minecraft:cherry_log[axis=y]")
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                for dz in range(-2, 3):
+                    if dx * dx + dy * dy + dz * dz <= 6 and rng.random() < 0.85:
+                        if is_air(x + dx, 68 + dy, z + dz):
+                            put(x + dx, 68 + dy, z + dz, "minecraft:cherry_leaves[persistent=true]")
+
+    # ---- barrier ring: nobody can walk into the mountains ----
+    for i in range(W):
+        for j in range(W):
+            x, z = i - OFF, j - OFF
+            r = math.hypot(x, z)
+            if LOBBY_R <= r < WALL_R:
+                grid[i, 128:175, j] = bid("minecraft:barrier")   # y 64..110
+
+
+# ---------- chunk / region writing ----------
+BIOME_LOBBY = "minecraft:cherry_grove"
+BIOME_MOUNTAIN = "minecraft:stony_peaks"
+
+
+def parse_state(name):
+    if "[" not in name:
+        return name, None
+    base, props = name[:-1].split("[", 1)
+    return base, dict(p.split("=", 1) for p in props.split(","))
+
+
+def pack(values, bits):
+    per = 64 // bits
+    pad = (-len(values)) % per
+    vals = np.concatenate([values.astype(np.uint64), np.zeros(pad, dtype=np.uint64)])
+    vals = vals.reshape(-1, per)
+    shifts = (np.arange(per) * bits).astype(np.uint64)
+    out = np.bitwise_or.reduce(vals << shifts, axis=1)
+    return out.view(np.int64)
+
+
+def section_nbt(cx, cz, sy):
+    x0, z0 = cx * 16 + OFF, cz * 16 + OFF
+    y0 = (sy * 16) + YOFF
+    sub = grid[x0:x0 + 16, y0:y0 + 16, z0:z0 + 16]
+    flat = sub.transpose(1, 2, 0).ravel()          # index = y*256 + z*16 + x
+    uniq, inv = np.unique(flat, return_inverse=True)
+    palette = []
+    for u in uniq:
+        base, props = parse_state(names[u])
+        entry = {"Name": (TAG_STRING, base)}
+        if props:
+            entry["Properties"] = (TAG_COMPOUND, {k: (TAG_STRING, v) for k, v in props.items()})
+        palette.append(entry)
+    bs = {"palette": (TAG_LIST, (TAG_COMPOUND, palette))}
+    if len(uniq) > 1:
+        bits = max(4, (len(uniq) - 1).bit_length())
+        bs["data"] = (TAG_LONG_ARRAY, pack(inv.ravel(), bits))
+
+    # biomes: 4x4x4 cells, index = y*16 + z*4 + x
+    cell = np.zeros((4, 4), dtype=object)
+    for ci in range(4):
+        for cj in range(4):
+            wx = cx * 16 + ci * 4 + 2
+            wz = cz * 16 + cj * 4 + 2
+            cell[ci, cj] = BIOME_LOBBY if math.hypot(wx, wz) < WALL_R else BIOME_MOUNTAIN
+    b3 = np.empty((4, 4, 4), dtype=object)     # (y, z, x)
+    for yy in range(4):
+        b3[yy] = cell.T                        # [z, x]
+    bflat = b3.ravel()
+    buniq = list(dict.fromkeys(bflat.tolist()))
+    bidx = np.array([buniq.index(b) for b in bflat])
+    biomes = {"palette": (TAG_LIST, (TAG_STRING, buniq))}
+    if len(buniq) > 1:
+        bbits = max(1, (len(buniq) - 1).bit_length())
+        biomes["data"] = (TAG_LONG_ARRAY, pack(bidx, bbits))
+
+    return {"Y": (TAG_BYTE, sy), "block_states": (TAG_COMPOUND, bs),
+            "biomes": (TAG_COMPOUND, biomes)}
+
+
+def sign_nbt(x, y, z, lines):
+    def text(msgs):
+        return (TAG_COMPOUND, {"messages": (TAG_LIST, (TAG_STRING, msgs)),
+                               "color": (TAG_STRING, "black"),
+                               "has_glowing_text": (TAG_BYTE, 0)})
+    msgs = (lines + ['""'] * 4)[:4]
+    return {"id": (TAG_STRING, "minecraft:sign"), "x": (TAG_INT, x), "y": (TAG_INT, y),
+            "z": (TAG_INT, z), "is_waxed": (TAG_BYTE, 0),
+            "front_text": text(msgs), "back_text": text(['""'] * 4)}
+
+
+def chunk_nbt(cx, cz):
+    secs = [section_nbt(cx, cz, sy) for sy in range(-4, 20)]
+    bes = []
+    for (x, y, z), lines in signs.items():
+        if x // 16 == cx and z // 16 == cz:
+            bes.append(sign_nbt(x, y, z, lines))
+    return {
+        "DataVersion": (TAG_INT, DATA_VERSION),
+        "xPos": (TAG_INT, cx), "zPos": (TAG_INT, cz), "yPos": (TAG_INT, -4),
+        "Status": (TAG_STRING, "minecraft:full"),
+        "LastUpdate": (TAG_LONG, 0), "InhabitedTime": (TAG_LONG, 0),
+        "isLightOn": (TAG_BYTE, 0),
+        "sections": (TAG_LIST, (TAG_COMPOUND, secs)),
+        "block_entities": (TAG_LIST, (TAG_COMPOUND, bes)),
+        "block_ticks": (TAG_LIST, (TAG_END, [])),
+        "fluid_ticks": (TAG_LIST, (TAG_END, [])),
+        "PostProcessing": (TAG_LIST, (TAG_END, [])),
+        "structures": (TAG_COMPOUND, {"starts": (TAG_COMPOUND, {}),
+                                      "References": (TAG_COMPOUND, {})}),
+    }
+
+
+def write_region(path, rx, rz):
+    locs = bytearray(4096)
+    tss = bytearray(4096)
+    body = b""
+    offset = 2                       # first two sectors are the header
+    now = int(time.time())
+    for lz in range(32):
+        for lx in range(32):
+            cx, cz = rx * 32 + lx, rz * 32 + lz
+            if cx not in CHUNKS or cz not in CHUNKS:
+                continue
+            data = zlib.compress(nbt_root("", chunk_nbt(cx, cz)), 6)
+            payload = struct.pack(">IB", len(data) + 1, 2) + data   # 2 = zlib
+            nsec = (len(payload) + 4095) // 4096
+            payload += b"\0" * (nsec * 4096 - len(payload))
+            idx = 4 * (lx + lz * 32)
+            locs[idx:idx + 4] = struct.pack(">I", (offset << 8) | nsec)
+            tss[idx:idx + 4] = struct.pack(">I", now)
+            body += payload
+            offset += nsec
+    with open(path, "wb") as f:
+        f.write(bytes(locs) + bytes(tss) + body)
+
+
+def build_regions(out_dir):
+    build_terrain()
+    build_lobby()
+    os.makedirs(out_dir, exist_ok=True)
+    for old in os.listdir(out_dir):
+        if old.endswith(".mca"):
+            os.remove(os.path.join(out_dir, old))
+    for rx in (-1, 0):
+        for rz in (-1, 0):
+            write_region(os.path.join(out_dir, f"r.{rx}.{rz}.mca"), rx, rz)
+    print("regions written to", os.path.normpath(out_dir), "| palette size", len(names))
+
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    build_regions(os.path.join(here, "..", "worlds", "tiktok-minigames", "region"))

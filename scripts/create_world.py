@@ -17,6 +17,7 @@ WORLD_NAME = "TikTok Minigames"
 
 # ---------- minimal NBT writer ----------
 TAG_END, TAG_BYTE, TAG_INT, TAG_LONG, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 1, 3, 4, 8, 9, 10
+TAG_DOUBLE, TAG_LONG_ARRAY = 6, 12
 
 
 def _str(s):
@@ -31,8 +32,12 @@ def _payload(tag, value):
         return struct.pack(">i", value)
     if tag == TAG_LONG:
         return struct.pack(">q", value)
+    if tag == TAG_DOUBLE:
+        return struct.pack(">d", value)
     if tag == TAG_STRING:
         return _str(value)
+    if tag == TAG_LONG_ARRAY:  # value: numpy int64 array
+        return struct.pack(">i", len(value)) + value.astype(">i8").tobytes()
     if tag == TAG_LIST:
         elem_tag, items = value
         out = struct.pack(">bi", elem_tag, len(items))
@@ -70,8 +75,17 @@ def level_dat():
         "DayTime": (TAG_LONG, 6000),
         "LastPlayed": (TAG_LONG, now_ms),
         "SpawnX": (TAG_INT, 0),
-        "SpawnY": (TAG_INT, -63),                # one block above the bedrock floor
-        "SpawnZ": (TAG_INT, 0),
+        "SpawnY": (TAG_INT, 64),                 # on the lobby floor, south of the desk
+        "SpawnZ": (TAG_INT, 44),
+        "WorldBorder": (TAG_COMPOUND, {          # matches the barrier ring + mountains
+            "CenterX": (TAG_DOUBLE, 0.0),
+            "CenterZ": (TAG_DOUBLE, 0.0),
+            "Size": (TAG_DOUBLE, 220.0),
+            "SafeZone": (TAG_DOUBLE, 5.0),
+            "DamagePerBlock": (TAG_DOUBLE, 0.2),
+            "WarningBlocks": (TAG_INT, 5),
+            "WarningTime": (TAG_INT, 15),
+        }),
         "SpawnAngle": (TAG_INT, 0),
         "WorldGenSettings": (TAG_COMPOUND, {
             "bonus_chest": (TAG_BYTE, 0),
@@ -161,6 +175,8 @@ def main():
     with gzip.open(os.path.join(OUT, "level.dat"), "wb") as f:
         f.write(level_dat())
     icon(os.path.join(OUT, "icon.png"))
+    from build_lobby import build_regions
+    build_regions(os.path.join(OUT, "region"))
     print("created", os.path.normpath(OUT))
 
 
