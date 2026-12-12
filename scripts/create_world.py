@@ -101,54 +101,57 @@ def level_dat():
     return nbt_root("", {"Data": (TAG_COMPOUND, data)})
 
 
-# ---------- icon (64x64 pixel art: isometric glowing block in TikTok colours) ----------
+# ---------- icon (64x64 pixel-art logo: "TIKTOK / MINI / GAMES") ----------
+FONT = {  # 3x5 pixel font, each row is 3 bits
+    "T": ["111", "010", "010", "010", "010"],
+    "I": ["111", "010", "010", "010", "111"],
+    "K": ["101", "101", "110", "101", "101"],
+    "O": ["111", "101", "101", "101", "111"],
+    "M": ["101", "111", "111", "101", "101"],
+    "N": ["101", "111", "111", "111", "101"],
+    "G": ["111", "100", "101", "101", "111"],
+    "A": ["010", "101", "111", "101", "101"],
+    "E": ["111", "100", "111", "100", "111"],
+    "S": ["111", "100", "111", "001", "111"],
+}
+LETTER_COLORS = [(255, 45, 122), (37, 244, 238), (255, 230, 60), (255, 255, 255),
+                 (120, 255, 120), (37, 244, 238)]
+
+
 def icon(path):
-    import random
-    from PIL import ImageFilter
-    S = 64
-    rnd = random.Random(7)
+    S, SC = 64, 2                     # 64px canvas, each font pixel = 2px
     img = Image.new("RGB", (S, S))
     px = img.load()
-    top_bg, bot_bg = (20, 8, 40), (60, 10, 60)
+    a, b = (255, 45, 122), (37, 244, 238)
     for y in range(S):
         for x in range(S):
-            t = y / (S - 1)
-            px[x, y] = tuple(int(top_bg[i] + (bot_bg[i] - top_bg[i]) * t) for i in range(3))
+            t = (x + y) / (2 * (S - 1))
+            px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
-    # cube faces
-    top = [(32, 10), (54, 21), (32, 32), (10, 21)]
-    left = [(10, 21), (32, 32), (32, 56), (10, 45)]
-    right = [(32, 32), (54, 21), (54, 45), (32, 56)]
-    faces = [
-        (top, (37, 244, 238), (150, 255, 250)),     # cyan top
-        (left, (255, 45, 122), (255, 120, 170)),    # pink left
-        (right, (150, 20, 110), (200, 50, 150)),    # magenta right
-    ]
+    lines = ["TIKTOK", "MINI", "GAMES"]
+    glyph_w, glyph_h, gap = 3 * SC + SC, 5 * SC, 3   # letter advance = 3 cols + 1 space
+    line_h = glyph_h + gap * 2
+    top = (S - (len(lines) * line_h - gap * 2)) // 2
+    cells = []                                       # (x, y, color)
+    idx = 0
+    for li, text in enumerate(lines):
+        width = len(text) * glyph_w - SC
+        x0 = (S - width) // 2
+        y0 = top + li * line_h
+        for ci, ch in enumerate(text):
+            color = LETTER_COLORS[idx % len(LETTER_COLORS)]
+            idx += 1
+            for ry, row in enumerate(FONT[ch]):
+                for rx, bit in enumerate(row):
+                    if bit == "1":
+                        cells.append((x0 + ci * glyph_w + rx * SC, y0 + ry * SC, color))
+
     d = ImageDraw.Draw(img)
-    for poly, base, light in faces:
-        d.polygon(poly, fill=base)
-        # pixel texture: scattered lighter pixels
-        mask = Image.new("L", (S, S), 0)
-        ImageDraw.Draw(mask).polygon(poly, fill=255)
-        for _ in range(60):
-            x, y = rnd.randrange(S), rnd.randrange(S)
-            if mask.getpixel((x, y)):
-                img.putpixel((x, y), light if rnd.random() < 0.5 else tuple(max(0, c - 25) for c in base))
-
-    # black outlines on edges
-    d = ImageDraw.Draw(img)
-    edges = [(10, 21), (32, 10), (54, 21), (54, 45), (32, 56), (10, 45), (10, 21)]
-    d.line(edges, fill=(15, 5, 20), width=2)
-    d.line([(32, 32), (32, 56)], fill=(15, 5, 20), width=2)
-    d.line([(10, 21), (32, 32), (54, 21)], fill=(15, 5, 20), width=2)
-
-    # white glint on top-left
-    d.line([(20, 19), (28, 15)], fill=(255, 255, 255), width=1)
-
-    # sparkles
-    for (x, y) in [(6, 6), (56, 8), (8, 56), (57, 55)]:
-        d.rectangle((x, y, x + 1, y + 1), fill=(255, 230, 60))
-        d.point([(x - 1, y + 0), (x + 2, y + 1)], fill=(255, 230, 60))
+    # dark outline: draw each cell's black border first
+    for (x, y, _) in cells:
+        d.rectangle((x - 1, y - 1, x + SC, y + SC), fill=(20, 5, 30))
+    for (x, y, c) in cells:
+        d.rectangle((x, y, x + SC - 1, y + SC - 1), fill=c)
 
     img.save(path, "PNG")
 
