@@ -82,6 +82,11 @@ def level_dat():
         "SpawnY": (TAG_INT, 64),                 # on the lobby floor
         "SpawnZ": (TAG_INT, 10),                 # player looks toward the mountains (+Z)
         "SpawnAngle": (TAG_FLOAT, 0.0),          # yaw 0 = facing south (+Z), back to the tree
+        # datapack shipped in datapacks/tiktok-lobby (team pads, chat messages, Guess the Block)
+        "DataPacks": (TAG_COMPOUND, {
+            "Enabled": (TAG_LIST, (TAG_STRING, ["vanilla", "file/tiktok-lobby"])),
+            "Disabled": (TAG_LIST, (TAG_STRING, [])),
+        }),
         # singleplayer restores the player from this compound (empty -> joins at 0 0 0)
         "Player": (TAG_COMPOUND, {
             "Pos": (TAG_LIST, (TAG_DOUBLE, [0.5, 64.0, 10.5])),

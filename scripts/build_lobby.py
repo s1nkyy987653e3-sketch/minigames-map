@@ -267,13 +267,23 @@ PANEL_Z = 21                   # black blocks; frames hang on the north face (z=
 CELLS = [
     [("БОМБЕРМЕН", "minecraft:tnt"), ("РАНДОМ ШЕСТ", "minecraft:firework_rocket"),
      ("ПАНДОМ", "minecraft:honey_bottle"), ("ПРЯТКИ-ГОЛОВ", "minecraft:player_head"),
-     ("НЕ УПАСТЬ С ВЫСОТЫ", "minecraft:elytra")],
+     ("УГАДАЙ БЛОК", "minecraft:bookshelf")],
     [("ЛЕТАТЕЛЬНАЯ ДЕЛЬТА", "minecraft:leather_boots"), ("ВЗРЫВНОЙ ЗЕЛЬЕ", "minecraft:potion"),
      ("ГОРЯЩАЯ ЛАВА", "minecraft:fire_charge"), ("МИНЕЙ КАРА", "minecraft:chest"),
      ("ДОЖДЬ НА КОЛУ", "minecraft:bundle")],
     [("ОПАСНЫЕ ВОДЫ", "minecraft:heart_of_the_sea"), ("<", "minecraft:arrow"),
      ("СБРОС", "minecraft:red_dye"), (">", "minecraft:arrow"), ("+4", "minecraft:redstone")],
 ]
+
+
+def build_team_pads():
+    """Coloured pads left (red) and right (green/lime) of the centre, around (0, 64, 17)."""
+    for x in range(-4, -1):
+        for z in range(16, 19):
+            put(x, GROUND, z, "minecraft:red_concrete")
+    for x in range(2, 5):
+        for z in range(16, 19):
+            put(x, GROUND, z, "minecraft:lime_concrete")
 
 
 def build_black_wall_and_title():
@@ -322,6 +332,18 @@ def panel_entities(rng):
             "Invisible": (TAG_BYTE, 1),
             "Fixed": (TAG_BYTE, 1),
         })
+
+    # invisible interaction box in front of the "УГАДАЙ БЛОК" frame (row 0, column 4)
+    uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+    add(2, PANEL_Z - 1, {
+        "id": (TAG_STRING, "minecraft:interaction"),
+        "UUID": (TAG_INT_ARRAY, uuid),
+        "Pos": (TAG_LIST, (TAG_DOUBLE, [2.5, 66.0, 19.6])),
+        "width": (TAG_FLOAT, 1.0),
+        "height": (TAG_FLOAT, 1.0),
+        "response": (TAG_BYTE, 0),
+        "Tags": (TAG_LIST, (TAG_STRING, ["tt_guess"])),
+    })
 
     for r, row in enumerate(CELLS):
         by = PANEL_Y[1] - r                       # top row = y 66
@@ -541,6 +563,7 @@ def write_entity_region(path, rx, rz, entities_by_chunk):
 def build_regions(out_dir):
     build_terrain()
     build_lobby()
+    build_team_pads()
     build_black_wall_and_title()
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
