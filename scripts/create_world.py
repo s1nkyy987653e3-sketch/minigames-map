@@ -55,7 +55,7 @@ def nbt_root(name, compound):
 def level_dat():
     now_ms = int(time.time() * 1000)
     data = {
-        "DataVersion": (TAG_INT, 4189),          # Minecraft 1.21.4
+        "DataVersion": (TAG_INT, 3700),          # Minecraft 1.20.4
         "version": (TAG_INT, 19133),
         "LevelName": (TAG_STRING, WORLD_NAME),
         "GameType": (TAG_INT, 1),                # creative
@@ -101,44 +101,55 @@ def level_dat():
     return nbt_root("", {"Data": (TAG_COMPOUND, data)})
 
 
-# ---------- icon (64x64 pixel art, TikTok-style gradient + music note) ----------
+# ---------- icon (64x64 pixel art: isometric glowing block in TikTok colours) ----------
 def icon(path):
+    import random
+    from PIL import ImageFilter
     S = 64
+    rnd = random.Random(7)
     img = Image.new("RGB", (S, S))
     px = img.load()
-    pink, cyan = (255, 45, 122), (37, 244, 238)
+    top_bg, bot_bg = (20, 8, 40), (60, 10, 60)
     for y in range(S):
         for x in range(S):
-            t = (x + y) / (2 * (S - 1))
-            px[x, y] = tuple(int(pink[i] + (cyan[i] - pink[i]) * t) for i in range(3))
+            t = y / (S - 1)
+            px[x, y] = tuple(int(top_bg[i] + (bot_bg[i] - top_bg[i]) * t) for i in range(3))
 
-    # note mask: head + stem + flag
-    mask = Image.new("L", (S, S), 0)
-    md = ImageDraw.Draw(mask)
-    md.ellipse((12, 38, 30, 52), fill=255)        # note head
-    md.rectangle((26, 12, 32, 45), fill=255)      # stem
-    md.polygon([(32, 12), (32, 22), (48, 30), (50, 36), (44, 32), (32, 26)], fill=255)  # flag
-    md.rectangle((26, 12, 27, 13), fill=0)
+    # cube faces
+    top = [(32, 10), (54, 21), (32, 32), (10, 21)]
+    left = [(10, 21), (32, 32), (32, 56), (10, 45)]
+    right = [(32, 32), (54, 21), (54, 45), (32, 56)]
+    faces = [
+        (top, (37, 244, 238), (150, 255, 250)),     # cyan top
+        (left, (255, 45, 122), (255, 120, 170)),    # pink left
+        (right, (150, 20, 110), (200, 50, 150)),    # magenta right
+    ]
+    d = ImageDraw.Draw(img)
+    for poly, base, light in faces:
+        d.polygon(poly, fill=base)
+        # pixel texture: scattered lighter pixels
+        mask = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(mask).polygon(poly, fill=255)
+        for _ in range(60):
+            x, y = rnd.randrange(S), rnd.randrange(S)
+            if mask.getpixel((x, y)):
+                img.putpixel((x, y), light if rnd.random() < 0.5 else tuple(max(0, c - 25) for c in base))
 
-    # black outline (dilate mask by 2px)
-    outline = mask.filter(__import__("PIL.ImageFilter", fromlist=["MaxFilter"]).MaxFilter(5))
-    img.paste((20, 10, 30), (0, 0), outline)
-    # drop shadow offset
-    shadow = Image.new("L", (S, S), 0)
-    shadow.paste(mask, (2, 2))
-    img.paste((60, 0, 40), (0, 0), shadow.point(lambda v: 90 if v else 0))
-    img.paste((255, 255, 255), (0, 0), mask)
+    # black outlines on edges
+    d = ImageDraw.Draw(img)
+    edges = [(10, 21), (32, 10), (54, 21), (54, 45), (32, 56), (10, 45), (10, 21)]
+    d.line(edges, fill=(15, 5, 20), width=2)
+    d.line([(32, 32), (32, 56)], fill=(15, 5, 20), width=2)
+    d.line([(10, 21), (32, 32), (54, 21)], fill=(15, 5, 20), width=2)
 
-    # shine highlight on the head
-    hl = ImageDraw.Draw(img)
-    hl.rectangle((16, 41, 19, 43), fill=(255, 220, 240))
+    # white glint on top-left
+    d.line([(20, 19), (28, 15)], fill=(255, 255, 255), width=1)
 
-    # Minecraft-style sparkle blocks (pixel dots)
-    for (x, y, c) in [(6, 6, (255, 230, 60)), (54, 52, (120, 255, 120)),
-                      (56, 8, (255, 230, 60)), (5, 54, (120, 255, 120))]:
-        hl.rectangle((x, y, x + 2, y + 2), fill=c)
+    # sparkles
+    for (x, y) in [(6, 6), (56, 8), (8, 56), (57, 55)]:
+        d.rectangle((x, y, x + 1, y + 1), fill=(255, 230, 60))
+        d.point([(x - 1, y + 0), (x + 2, y + 1)], fill=(255, 230, 60))
 
-    img = img.resize((S, S), Image.NEAREST)
     img.save(path, "PNG")
 
 
