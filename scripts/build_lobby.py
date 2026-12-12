@@ -298,7 +298,7 @@ ARENA_SETS = [
     ["glass", "oak_planks", "cobblestone", "diamond_block", "gold_block", "emerald_block",
      "obsidian", "bookshelf", "glowstone", "sea_lantern", "melon", "pumpkin"],
     ["iron_block", "lapis_block", "redstone_block", "coal_block", "sandstone", "bricks",
-     "prismarine", "netherrack", "quartz_block", "moss_block", "hay_block", "slime_block"],
+     "prismarine", "netherrack", "copper_block", "moss_block", "hay_block", "slime_block"],
     ["ice", "packed_ice", "snow_block", "dirt", "sand", "gravel",
      "clay", "mycelium", "podzol", "sponge", "honeycomb_block", "amethyst_block"],
     ["nether_bricks", "soul_sand", "magma_block", "crying_obsidian", "end_stone", "purpur_block",

@@ -203,9 +203,14 @@ def gen_static():
         'tellraw @a {"text":"Игра «Угадай блок» началась!","color":"gold","bold":true}',
         'tellraw @a {"text":"Каждый выберите один блок из 12 перед собой: возьмите компас, наведитесь на блок и нажмите ПКМ.","color":"yellow"}',
     ])
-    W("pick", [
-        "# compass right-clicked on a block",
-        "advancement revoke @s only tiktok:pick_click",
+    aim = ["# compass right-clicked: re-aim at the click moment, then pick the block under the crosshair",
+           "advancement revoke @s only tiktok:pick_click",
+           "scoreboard players set @s tt_hit 0",
+           "scoreboard players set @s tt_hov 0"]
+    for d in range(1, 25):
+        aim.append(f"execute at @s anchored eyes positioned ^ ^ ^{d * 0.5:.1f} if block ~ ~ ~ #tiktok:guess_options "
+                   "unless score @s tt_hit matches 1 run function tiktok:guess/hit")
+    W("pick", aim + [
         "execute if score #state tt_state matches 1 if entity @s[tag=tt_choosing,tag=!tt_picked] if score @s tt_hov matches 1.. run function tiktok:guess/pick_do",
         'execute if score #state tt_state matches 1 if entity @s[tag=tt_choosing,tag=!tt_picked] unless score @s tt_hov matches 1.. run tellraw @s {"text":"Наведитесь на блок перед собой и нажмите ПКМ","color":"yellow"}',
     ])

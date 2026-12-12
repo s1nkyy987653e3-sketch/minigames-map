@@ -56,7 +56,7 @@ execute if block ~ ~ ~ minecraft:sandstone run scoreboard players set @s tt_hov 
 execute if block ~ ~ ~ minecraft:bricks run scoreboard players set @s tt_hov 18
 execute if block ~ ~ ~ minecraft:prismarine run scoreboard players set @s tt_hov 19
 execute if block ~ ~ ~ minecraft:netherrack run scoreboard players set @s tt_hov 20
-execute if block ~ ~ ~ minecraft:quartz_block run scoreboard players set @s tt_hov 21
+execute if block ~ ~ ~ minecraft:copper_block run scoreboard players set @s tt_hov 21
 execute if block ~ ~ ~ minecraft:moss_block run scoreboard players set @s tt_hov 22
 execute if block ~ ~ ~ minecraft:hay_block run scoreboard players set @s tt_hov 23
 execute if block ~ ~ ~ minecraft:slime_block run scoreboard players set @s tt_hov 24

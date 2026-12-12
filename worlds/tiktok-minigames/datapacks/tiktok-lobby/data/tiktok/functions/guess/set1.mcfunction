@@ -31,9 +31,9 @@ setblock -3 130 0 minecraft:netherrack
 scoreboard players set r7 tt_tile 20
 setblock 3 130 0 minecraft:netherrack
 scoreboard players set g7 tt_tile 20
-setblock -9 130 4 minecraft:quartz_block
+setblock -9 130 4 minecraft:copper_block
 scoreboard players set r8 tt_tile 21
-setblock 9 130 4 minecraft:quartz_block
+setblock 9 130 4 minecraft:copper_block
 scoreboard players set g8 tt_tile 21
 setblock -7 130 4 minecraft:moss_block
 scoreboard players set r9 tt_tile 22
