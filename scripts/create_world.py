@@ -82,6 +82,19 @@ def level_dat():
         "SpawnY": (TAG_INT, 64),                 # on the lobby floor
         "SpawnZ": (TAG_INT, 10),                 # player looks toward the mountains (+Z)
         "SpawnAngle": (TAG_FLOAT, 0.0),          # yaw 0 = facing south (+Z), back to the tree
+        # singleplayer restores the player from this compound (empty -> joins at 0 0 0)
+        "Player": (TAG_COMPOUND, {
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [0.5, 64.0, 10.5])),
+            "Motion": (TAG_LIST, (TAG_DOUBLE, [0.0, 0.0, 0.0])),
+            "Rotation": (TAG_LIST, (TAG_FLOAT, [0.0, 0.0])),
+            "OnGround": (TAG_BYTE, 1),
+            "Dimension": (TAG_STRING, "minecraft:overworld"),
+            "Health": (TAG_FLOAT, 20.0),
+            "foodLevel": (TAG_INT, 20),
+            "playerGameType": (TAG_INT, 1),
+            "SpawnX": (TAG_INT, 0), "SpawnY": (TAG_INT, 64), "SpawnZ": (TAG_INT, 10),
+            "SpawnForced": (TAG_BYTE, 1),
+        }),
         # newer Minecraft versions read the spawn from this compound instead of SpawnX/Y/Z
         "spawn": (TAG_COMPOUND, {
             "pos": (TAG_INT_ARRAY, [0, 64, 10]),

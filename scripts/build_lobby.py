@@ -200,7 +200,7 @@ def build_lobby():
     sign(8, 66, 40, ['{"text":"Добро пожаловать!","color":"yellow"}',
                      '{"text":"Разработчик:"}',
                      '{"text":"s1nkyy","color":"aqua","bold":true}',
-                     ''], standing=True)
+                     '""'], standing=True)
 
     # ---- lanterns on pillars around the plaza ----
     for k in range(8):
