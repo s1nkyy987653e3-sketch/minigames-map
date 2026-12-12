@@ -232,6 +232,44 @@ def build_lobby():
                 grid[i, 128:175, j] = bid("minecraft:barrier")   # y 64..110
 
 
+# 3x5 pixel font for the floating title (Latin only)
+LETTERS = {
+    "A": ["010", "101", "111", "101", "101"], "B": ["110", "101", "110", "101", "110"],
+    "C": ["011", "100", "100", "100", "011"], "D": ["110", "101", "101", "101", "110"],
+    "E": ["111", "100", "111", "100", "111"], "G": ["111", "100", "101", "101", "111"],
+    "I": ["111", "010", "010", "010", "111"], "K": ["101", "101", "110", "101", "101"],
+    "L": ["100", "100", "100", "100", "111"], "M": ["101", "111", "111", "101", "101"],
+    "N": ["101", "111", "111", "111", "101"], "O": ["111", "101", "101", "101", "111"],
+    "P": ["110", "101", "110", "100", "100"], "R": ["110", "101", "110", "101", "101"],
+    "S": ["111", "100", "111", "001", "111"], "T": ["111", "010", "010", "010", "010"],
+    "V": ["101", "101", "101", "101", "010"], "W": ["101", "101", "111", "111", "101"],
+    "Y": ["101", "101", "010", "010", "010"], "1": ["010", "110", "010", "010", "111"],
+    ":": ["000", "010", "000", "010", "000"], " ": ["000", "000", "000", "000", "000"],
+}
+
+
+def floating_text(text, top_y, z, block):
+    """Writes text as a vertical plane at z, readable from the spawn when turned north (+X is right)."""
+    width = len(text) * 4 - 1
+    x0 = -(width // 2)
+    for ci, ch in enumerate(text):
+        for ry, row in enumerate(LETTERS[ch]):
+            for rx, bit in enumerate(row):
+                if bit == "1":
+                    put(x0 + ci * 4 + rx, top_y - ry, z, block)
+
+
+def build_black_wall_and_title():
+    # black wall 5 wide x 3 high, centred on (0, 64, 21)
+    for x in range(-2, 3):
+        for y in range(64, 67):
+            put(x, y, 21, "minecraft:black_concrete")
+    # floating title behind the spawn (z=6), three lines
+    floating_text("TIKTOK MINIGAMES", 81, 6, "minecraft:gold_block")
+    floating_text("DEVELOPER: S1NKYY", 75, 6, "minecraft:diamond_block")
+    floating_text("LOBBY", 69, 6, "minecraft:redstone_block")
+
+
 # ---------- chunk / region writing ----------
 BIOME_LOBBY = "minecraft:cherry_grove"
 BIOME_MOUNTAIN = "minecraft:stony_peaks"
@@ -354,6 +392,7 @@ def write_region(path, rx, rz):
 def build_regions(out_dir):
     build_terrain()
     build_lobby()
+    build_black_wall_and_title()
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
         if old.endswith(".mca"):
