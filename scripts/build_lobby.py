@@ -600,6 +600,38 @@ def write_entity_region(path, rx, rz, entities_by_chunk):
         f.write(bytes(locs) + bytes(tss) + body)
 
 
+def pass_entities(rng):
+    """Turn-passing sign next to each side: an armor stand holding a netherite axe + a click box."""
+    out = []
+    for x, y, z, tag in ((-10.5, 131.0, 6.5, "red"), (10.5, 131.0, -6.5, "green")):
+        uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+        out.append((x, z, {
+            "id": (TAG_STRING, "minecraft:armor_stand"),
+            "UUID": (TAG_INT_ARRAY, uuid),
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [x, y, z])),
+            "Motion": (TAG_LIST, (TAG_DOUBLE, [0.0, 0.0, 0.0])),
+            "Rotation": (TAG_LIST, (TAG_FLOAT, [0.0, 0.0])),
+            "OnGround": (TAG_BYTE, 0), "Small": (TAG_BYTE, 1), "Marker": (TAG_BYTE, 1),
+            "NoGravity": (TAG_BYTE, 1), "Invulnerable": (TAG_BYTE, 1), "Silent": (TAG_BYTE, 1),
+            "ShowArms": (TAG_BYTE, 1),
+            "HandItems": (TAG_LIST, (TAG_COMPOUND, [
+                {"id": (TAG_STRING, "minecraft:netherite_axe"), "Count": (TAG_BYTE, 1)}, {}])),
+            "CustomName": (TAG_STRING, '{"text":"Передать ход","color":"yellow","bold":true}'),
+            "CustomNameVisible": (TAG_BYTE, 1),
+        }))
+        uuid2 = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+        out.append((x, z, {
+            "id": (TAG_STRING, "minecraft:interaction"),
+            "UUID": (TAG_INT_ARRAY, uuid2),
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [x, y - 0.5, z])),
+            "width": (TAG_FLOAT, 1.0),
+            "height": (TAG_FLOAT, 2.0),
+            "response": (TAG_BYTE, 0),
+            "Tags": (TAG_LIST, (TAG_STRING, ["tt_pass"])),
+        }))
+    return out
+
+
 def build_regions(out_dir):
     build_terrain()
     build_lobby()
@@ -625,6 +657,8 @@ def build_regions(out_dir):
         ents.setdefault((cx, cz), []).extend(lst)
     for ent in title_entities(random.Random(11)):
         ents.setdefault((0, 0), []).append(ent)
+    for x, z, ent in pass_entities(random.Random(13)):
+        ents.setdefault((math.floor(x / 16), math.floor(z / 16)), []).append(ent)
     for rx in (-1, 0):
         for rz in (-1, 0):
             if any(cx >> 5 == rx and cz >> 5 == rz for (cx, cz) in ents):

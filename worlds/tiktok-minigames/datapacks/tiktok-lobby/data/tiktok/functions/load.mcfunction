@@ -1,6 +1,8 @@
-# runs on world load / reload
 scoreboard objectives add tt_state dummy
 scoreboard objectives add tt_vars dummy
+scoreboard objectives add tt_hit dummy
+scoreboard objectives add tt_hov dummy
+scoreboard objectives add tt_tile dummy
 scoreboard players set #state tt_state 0
 team add red
 team modify red color red

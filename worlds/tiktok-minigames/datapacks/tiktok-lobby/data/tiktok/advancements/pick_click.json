@@ -1,0 +1,17 @@
+{
+  "criteria": {
+    "c": {
+      "trigger": "minecraft:item_used_on_block",
+      "conditions": {
+        "item": {
+          "items": [
+            "minecraft:compass"
+          ]
+        }
+      }
+    }
+  },
+  "rewards": {
+    "function": "tiktok:guess/pick"
+  }
+}

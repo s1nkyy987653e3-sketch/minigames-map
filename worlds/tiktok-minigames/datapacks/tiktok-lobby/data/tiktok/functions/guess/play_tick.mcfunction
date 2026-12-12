@@ -1,0 +1,25 @@
+# runs every tick during play: detects broken option blocks
+execute if score r0 tt_tile matches 1.. unless block -9 130 -4 #tiktok:guess_options run function tiktok:guess/broke_r0
+execute if score r1 tt_tile matches 1.. unless block -7 130 -4 #tiktok:guess_options run function tiktok:guess/broke_r1
+execute if score r2 tt_tile matches 1.. unless block -5 130 -4 #tiktok:guess_options run function tiktok:guess/broke_r2
+execute if score r3 tt_tile matches 1.. unless block -3 130 -4 #tiktok:guess_options run function tiktok:guess/broke_r3
+execute if score r4 tt_tile matches 1.. unless block -9 130 0 #tiktok:guess_options run function tiktok:guess/broke_r4
+execute if score r5 tt_tile matches 1.. unless block -7 130 0 #tiktok:guess_options run function tiktok:guess/broke_r5
+execute if score r6 tt_tile matches 1.. unless block -5 130 0 #tiktok:guess_options run function tiktok:guess/broke_r6
+execute if score r7 tt_tile matches 1.. unless block -3 130 0 #tiktok:guess_options run function tiktok:guess/broke_r7
+execute if score r8 tt_tile matches 1.. unless block -9 130 4 #tiktok:guess_options run function tiktok:guess/broke_r8
+execute if score r9 tt_tile matches 1.. unless block -7 130 4 #tiktok:guess_options run function tiktok:guess/broke_r9
+execute if score r10 tt_tile matches 1.. unless block -5 130 4 #tiktok:guess_options run function tiktok:guess/broke_r10
+execute if score r11 tt_tile matches 1.. unless block -3 130 4 #tiktok:guess_options run function tiktok:guess/broke_r11
+execute if score g0 tt_tile matches 1.. unless block 9 130 -4 #tiktok:guess_options run function tiktok:guess/broke_g0
+execute if score g1 tt_tile matches 1.. unless block 7 130 -4 #tiktok:guess_options run function tiktok:guess/broke_g1
+execute if score g2 tt_tile matches 1.. unless block 5 130 -4 #tiktok:guess_options run function tiktok:guess/broke_g2
+execute if score g3 tt_tile matches 1.. unless block 3 130 -4 #tiktok:guess_options run function tiktok:guess/broke_g3
+execute if score g4 tt_tile matches 1.. unless block 9 130 0 #tiktok:guess_options run function tiktok:guess/broke_g4
+execute if score g5 tt_tile matches 1.. unless block 7 130 0 #tiktok:guess_options run function tiktok:guess/broke_g5
+execute if score g6 tt_tile matches 1.. unless block 5 130 0 #tiktok:guess_options run function tiktok:guess/broke_g6
+execute if score g7 tt_tile matches 1.. unless block 3 130 0 #tiktok:guess_options run function tiktok:guess/broke_g7
+execute if score g8 tt_tile matches 1.. unless block 9 130 4 #tiktok:guess_options run function tiktok:guess/broke_g8
+execute if score g9 tt_tile matches 1.. unless block 7 130 4 #tiktok:guess_options run function tiktok:guess/broke_g9
+execute if score g10 tt_tile matches 1.. unless block 5 130 4 #tiktok:guess_options run function tiktok:guess/broke_g10
+execute if score g11 tt_tile matches 1.. unless block 3 130 4 #tiktok:guess_options run function tiktok:guess/broke_g11
