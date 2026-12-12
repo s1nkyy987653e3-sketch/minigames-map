@@ -1,0 +1,68 @@
+name: Release world
+
+# Packs the built Minecraft world into a ZIP and attaches it to a GitHub Release.
+# Trigger: push a tag like "world-v2", or run manually from the Actions tab.
+
+on:
+  push:
+    tags:
+      - "world-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. world-v2"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check world files
+        run: |
+          W=worlds/tiktok-minigames
+          test -f "$W/level.dat" || { echo "level.dat missing"; exit 1; }
+          test -d "$W/region" || { echo "region/ missing"; exit 1; }
+          test "$(ls "$W"/region/*.mca 2>/dev/null | wc -l)" -gt 0 || { echo "no .mca region files"; exit 1; }
+          test ! -f "$W/session.lock" || { echo "session.lock must not be published"; exit 1; }
+
+      - name: Pack ZIP
+        run: |
+          W=worlds/tiktok-minigames
+          NAME="tiktok-minigames-${{ steps.tag.outputs.name }}.zip"
+          cd worlds
+          # Everything the world folder holds, except repo-only files and locks.
+          zip -qr "../$NAME" tiktok-minigames \
+            -x "*/README.md" "*/session.lock" "*/.DS_Store"
+          cd ..
+          echo "ZIP_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Verify ZIP contents
+        run: |
+          unzip -l "$ZIP_NAME"
+          unzip -l "$ZIP_NAME" | grep -q "tiktok-minigames/level.dat" || { echo "level.dat not in zip"; exit 1; }
+          unzip -l "$ZIP_NAME" | grep -q "tiktok-minigames/region/.*\.mca" || { echo "region files not in zip"; exit 1; }
+          unzip -l "$ZIP_NAME" | grep -q "session.lock" && { echo "session.lock in zip"; exit 1; }
+          true
+
+      - name: Create release and attach ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          gh release create "$TAG" "$ZIP_NAME" \
+            --title "TikTok Minigames — $TAG" \
+            --notes "Мир TikTok Minigames (Minecraft Java 1.20.4). Распакуйте папку tiktok-minigames в .minecraft/saves/."
