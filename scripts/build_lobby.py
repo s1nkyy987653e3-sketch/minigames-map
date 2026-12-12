@@ -264,6 +264,10 @@ def build_black_wall_and_title():
     for x in range(-2, 3):
         for y in range(64, 67):
             put(x, y, 21, "minecraft:black_concrete")
+    # stone buttons on the front (north) face of the black wall, no logic yet
+    for x in range(-2, 3):
+        for y in range(64, 67):
+            put(x, y, 20, "minecraft:stone_button[face=wall,facing=north]")
 
 
 # ---------- chunk / region writing ----------
