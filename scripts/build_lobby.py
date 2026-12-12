@@ -343,6 +343,35 @@ def sign_nbt(x, y, z, lines):
             "front_text": text(msgs), "back_text": text(['""'] * 4)}
 
 
+def heightmaps_nbt(cx, cz):
+    """Real heightmaps (9 bits per column, value = top block y + 1 - min_y).
+    Without them 1.20.4 finds no ground and puts the player at 0 0 0 inside stone."""
+    x0, z0 = cx * 16 + OFF, cz * 16 + OFF
+    sub = grid[x0:x0 + 16, :, z0:z0 + 16]                # (x, y, z)
+    water = np.array([n.split("[")[0] == "minecraft:water" for n in names])
+    leaves = np.array([n.split("[")[0] in ("minecraft:cherry_leaves",) for n in names])
+    air = np.array([n == "minecraft:air" for n in names])
+
+    def top(m):                                            # m: (x, y, z) booleans
+        rev = m[:, ::-1, :]
+        has = m.any(axis=1)
+        last = (H - 1) - rev.argmax(axis=1)                # index of highest matching block
+        return np.where(has, last + 1, 0)                  # (x, z)
+
+    surface = top(~air[sub])
+    ocean = top(~(air | water)[sub])
+    no_leaves = top(~(air | leaves)[sub])
+
+    def enc(arr):                                          # to flat z*16+x, packed 9 bits
+        return pack(arr.T.ravel(), 9)
+    return {
+        "MOTION_BLOCKING": (TAG_LONG_ARRAY, enc(surface)),
+        "MOTION_BLOCKING_NO_LEAVES": (TAG_LONG_ARRAY, enc(no_leaves)),
+        "OCEAN_FLOOR": (TAG_LONG_ARRAY, enc(ocean)),
+        "WORLD_SURFACE": (TAG_LONG_ARRAY, enc(surface)),
+    }
+
+
 def chunk_nbt(cx, cz):
     secs = [section_nbt(cx, cz, sy) for sy in range(-4, 20)]
     bes = []
@@ -357,6 +386,7 @@ def chunk_nbt(cx, cz):
         "isLightOn": (TAG_BYTE, 0),
         "sections": (TAG_LIST, (TAG_COMPOUND, secs)),
         "block_entities": (TAG_LIST, (TAG_COMPOUND, bes)),
+        "Heightmaps": (TAG_COMPOUND, heightmaps_nbt(cx, cz)),
         "block_ticks": (TAG_LIST, (TAG_END, [])),
         "fluid_ticks": (TAG_LIST, (TAG_END, [])),
         "PostProcessing": (TAG_LIST, (TAG_END, [])),
