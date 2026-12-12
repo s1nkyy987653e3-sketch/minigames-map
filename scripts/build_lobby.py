@@ -322,8 +322,8 @@ def build_guess_arena():
         for y in range(130, 133):
             put(0, y, z, "minecraft:quartz_block")
     # podiums for the chosen block (one block high, the chosen block sits on top)
-    put(RED_PODIUM[0], ARENA_Y, RED_PODIUM[2], "minecraft:polished_deepslate")
-    put(GREEN_PODIUM[0], ARENA_Y, GREEN_PODIUM[2], "minecraft:polished_deepslate")
+    put(RED_PODIUM[0], ARENA_Y + 1, RED_PODIUM[2], "minecraft:polished_deepslate")
+    put(GREEN_PODIUM[0], ARENA_Y + 1, GREEN_PODIUM[2], "minecraft:polished_deepslate")
 
 
 def build_black_wall_and_title():
