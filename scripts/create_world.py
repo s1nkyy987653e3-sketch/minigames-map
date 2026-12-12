@@ -17,7 +17,7 @@ WORLD_NAME = "TikTok Minigames"
 
 # ---------- minimal NBT writer ----------
 TAG_END, TAG_BYTE, TAG_INT, TAG_LONG, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 1, 3, 4, 8, 9, 10
-TAG_FLOAT, TAG_DOUBLE, TAG_LONG_ARRAY = 5, 6, 12
+TAG_FLOAT, TAG_DOUBLE, TAG_INT_ARRAY, TAG_LONG_ARRAY = 5, 6, 11, 12
 
 
 def _str(s):
@@ -38,6 +38,8 @@ def _payload(tag, value):
         return struct.pack(">d", value)
     if tag == TAG_STRING:
         return _str(value)
+    if tag == TAG_INT_ARRAY:  # value: list of ints
+        return struct.pack(">i", len(value)) + b"".join(struct.pack(">i", v) for v in value)
     if tag == TAG_LONG_ARRAY:  # value: numpy int64 array
         return struct.pack(">i", len(value)) + value.astype(">i8").tobytes()
     if tag == TAG_LIST:
@@ -80,6 +82,13 @@ def level_dat():
         "SpawnY": (TAG_INT, 64),                 # on the lobby floor
         "SpawnZ": (TAG_INT, 10),                 # player looks toward the mountains (+Z)
         "SpawnAngle": (TAG_FLOAT, 0.0),          # yaw 0 = facing south (+Z), back to the tree
+        # newer Minecraft versions read the spawn from this compound instead of SpawnX/Y/Z
+        "spawn": (TAG_COMPOUND, {
+            "pos": (TAG_INT_ARRAY, [0, 64, 10]),
+            "yaw": (TAG_FLOAT, 0.0),
+            "pitch": (TAG_FLOAT, 0.0),
+            "dimension": (TAG_STRING, "minecraft:overworld"),
+        }),
         "WorldBorder": (TAG_COMPOUND, {          # matches the barrier ring + mountains
             "CenterX": (TAG_DOUBLE, 0.0),
             "CenterZ": (TAG_DOUBLE, 0.0),
