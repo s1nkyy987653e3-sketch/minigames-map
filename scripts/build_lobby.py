@@ -259,49 +259,31 @@ def floating_text(text, top_y, z, block):
                     put(x0 + ci * 4 + rx, top_y - ry, z, block)
 
 
-# ---------- minigame menu panel (black, like the reference screenshot) ----------
-PANEL_X = (-10, 10)            # inclusive
-PANEL_Y = (64, 78)             # inclusive
-PANEL_Z = 21                   # panel plane; players stand at z=10..19 looking south
-COL_X = [-9, -5, -1, 3, 7]     # left edge of each 3-wide column
-ROWS = [75, 70, 65]            # bottom y of each row of cells (3 high)
-COUNTER_Y = [74, 69, 64]       # strip under each row: gray "x0" tile + purple "x1" tile
-MENU = [
-    ["БОМБЕРМЕН", "РАНДОМ ШЕСТ", "ПАНДОМ", "ПРЯТКИ-ГОЛОВ", "НЕ УПАСТЬ С ВЫСОТЫ"],
-    ["ЛЕТАТЕЛЬНАЯ ДЕЛЬТА", "ВЗРЫВНОЙ ЗЕЛЬЕ", "ГОРЯЩАЯ ЛАВА", "МИНЕЙ КАРА", "ДОЖДЬ НА КОЛУ"],
-    ["ОПАСНЫЕ ВОДЫ"],
+# ---------- minigame menu: 5x3 black panel with icon frames (buttons) ----------
+PANEL_X = (-2, 2)              # 5 blocks wide
+PANEL_Y = (64, 66)             # 3 blocks high
+PANEL_Z = 21                   # black blocks; frames hang on the north face (z=20)
+# 15 cells, row by row (top row first). Each: (tooltip name, item id)
+CELLS = [
+    [("БОМБЕРМЕН", "minecraft:tnt"), ("РАНДОМ ШЕСТ", "minecraft:firework_rocket"),
+     ("ПАНДОМ", "minecraft:honey_bottle"), ("ПРЯТКИ-ГОЛОВ", "minecraft:player_head"),
+     ("НЕ УПАСТЬ С ВЫСОТЫ", "minecraft:elytra")],
+    [("ЛЕТАТЕЛЬНАЯ ДЕЛЬТА", "minecraft:leather_boots"), ("ВЗРЫВНОЙ ЗЕЛЬЕ", "minecraft:potion"),
+     ("ГОРЯЩАЯ ЛАВА", "minecraft:fire_charge"), ("МИНЕЙ КАРА", "minecraft:chest"),
+     ("ДОЖДЬ НА КОЛУ", "minecraft:bundle")],
+    [("ОПАСНЫЕ ВОДЫ", "minecraft:heart_of_the_sea"), ("<", "minecraft:arrow"),
+     ("СБРОС", "minecraft:red_dye"), (">", "minecraft:arrow"), ("+4", "minecraft:redstone")],
 ]
-MENU_ITEMS = [
-    ["minecraft:tnt", "minecraft:firework_rocket", "minecraft:honey_bottle",
-     "minecraft:player_head", "minecraft:elytra"],
-    ["minecraft:leather_boots", "minecraft:potion", "minecraft:fire_charge",
-     "minecraft:chest", "minecraft:bundle"],
-    ["minecraft:heart_of_the_sea"],
-]
-MENU_RIGHT_COUNT = [[0, 1, 0, 1, 1], [0, 1, 1, 1, 1], [0]]   # digit on the purple tile
 
 
 def build_black_wall_and_title():
-    # black panel background
     for x in range(PANEL_X[0], PANEL_X[1] + 1):
         for y in range(PANEL_Y[0], PANEL_Y[1] + 1):
             put(x, y, PANEL_Z, "minecraft:black_concrete")
-    for r in range(3):
-        for c, name in enumerate(MENU[r]):
-            x0, yb = COL_X[c], ROWS[r]
-            for dx in range(3):
-                for dy in range(3):
-                    put(x0 + dx, yb + dy, PANEL_Z, "minecraft:polished_blackstone")
-        # counter strip
-        for c in range(len(MENU[r])):
-            x0, cy = COL_X[c], COUNTER_Y[r]
-            put(x0, cy, PANEL_Z, "minecraft:gray_concrete")
-            put(x0 + 2, cy, PANEL_Z, "minecraft:purple_concrete")
-    # nothing else on the panel blocks: the controls row is only text + frames
 
 
 def panel_entities(rng):
-    """Returns {(cx, cz): [entity compounds]} for item frames and labels of the menu."""
+    """Item frames (buttons) on the north face of the black panel, plus the header."""
     out = {}
 
     def add(x, z, ent):
@@ -321,40 +303,31 @@ def panel_entities(rng):
             "CustomNameVisible": (TAG_BYTE, 1),
         })
 
-    def frame(bx, by, item):
+    def frame(bx, by, name, item):
         uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
         x, y, z = bx + 0.5, by + 0.5, PANEL_Z - 0.5 + 0.03
         add(bx, PANEL_Z - 1, {
             "id": (TAG_STRING, "minecraft:item_frame"),
             "UUID": (TAG_INT_ARRAY, uuid),
             "Pos": (TAG_LIST, (TAG_DOUBLE, [x, y, z])),
-            "Facing": (TAG_BYTE, 2),                 # facing north, hangs on the panel
+            "Facing": (TAG_BYTE, 2),
             "TileX": (TAG_INT, bx), "TileY": (TAG_INT, by), "TileZ": (TAG_INT, PANEL_Z - 1),
-            "Item": (TAG_COMPOUND, {"id": (TAG_STRING, item), "Count": (TAG_BYTE, 1)}),
+            "Item": (TAG_COMPOUND, {
+                "id": (TAG_STRING, item), "Count": (TAG_BYTE, 1),
+                "tag": (TAG_COMPOUND, {"display": (TAG_COMPOUND, {
+                    "Name": (TAG_STRING, '{"text":"%s","bold":true}' % name)})}),
+            }),
             "ItemRotation": (TAG_BYTE, 0),
             "ItemDropChance": (TAG_FLOAT, 0.0),
             "Invisible": (TAG_BYTE, 1),
             "Fixed": (TAG_BYTE, 1),
         })
 
-    FRONT = PANEL_Z - 1.4        # labels stand in front of the panel, closer to the spawn
-    for r in range(3):
-        yb = ROWS[r]
-        for c, name in enumerate(MENU[r]):
-            x0 = COL_X[c]
-            cx = x0 + 1.5
-            frame(x0 + 1, yb + 1, MENU_ITEMS[r][c])
-            stand(name, cx, yb + 3.4, FRONT, "white")
-            cy = COUNTER_Y[r]
-            stand("x0", x0 + 0.5, cy + 0.2, FRONT, "gray")
-            stand("x%d" % MENU_RIGHT_COUNT[r][c], x0 + 2.5, cy + 0.2, FRONT, "light_purple")
-    # controls row (row 2, columns 1..4)
-    ctl_y = ROWS[2]
-    stand("<", COL_X[1] + 1.5, ctl_y + 0.8, FRONT, "white")
-    stand("СБРОС", COL_X[2] + 1.5, ctl_y + 0.8, FRONT, "red")
-    stand(">", COL_X[3] + 1.5, ctl_y + 0.8, FRONT, "white")
-    stand("+4", COL_X[2] + 1.5, ctl_y + 3.0, FRONT, "yellow")
-    stand("ВЫБОР МИНИ-ИГР", 0.5, 80.6, FRONT, "white")
+    for r, row in enumerate(CELLS):
+        by = PANEL_Y[1] - r                       # top row = y 66
+        for c, (name, item) in enumerate(row):
+            frame(PANEL_X[0] + c, by, name, item)
+    stand("ВЫБОР МИНИ-ИГР", 0.5, 67.6, PANEL_Z - 1.4, "white")
     return out
 
 
