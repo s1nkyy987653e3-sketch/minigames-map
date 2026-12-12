@@ -286,6 +286,33 @@ def build_team_pads():
             put(x, GROUND, z, "minecraft:lime_concrete")
 
 
+# ---------- Guess the Block arena: sky platform above the lobby (y=129..133) ----------
+ARENA_Y = 129
+ARENA_BLOCKS = [
+    "minecraft:glass", "minecraft:oak_planks", "minecraft:cobblestone", "minecraft:diamond_block",
+    "minecraft:gold_block", "minecraft:emerald_block", "minecraft:obsidian", "minecraft:bookshelf",
+    "minecraft:glowstone", "minecraft:sea_lantern", "minecraft:melon", "minecraft:pumpkin",
+]
+
+
+def build_guess_arena():
+    for x in range(-9, 10):
+        for z in range(-9, 10):
+            put(x, ARENA_Y, z, "minecraft:smooth_quartz")
+    # 12 cells (4 columns x 3 rows, 3x3 each) with one block type per cell
+    k = 0
+    for z0 in (-5, -1, 3):
+        for x0 in (-7, -3, 1, 5):
+            block = ARENA_BLOCKS[k]
+            k += 1
+            for x in range(x0, x0 + 3):
+                for z in range(z0, z0 + 3):
+                    put(x, ARENA_Y, z, block)
+    # team start spots at the front edge (red left, green right)
+    put(-6, ARENA_Y - 1, -8, "minecraft:red_concrete")
+    put(6, ARENA_Y - 1, -8, "minecraft:lime_concrete")
+
+
 def build_black_wall_and_title():
     for x in range(PANEL_X[0], PANEL_X[1] + 1):
         for y in range(PANEL_Y[0], PANEL_Y[1] + 1):
@@ -564,6 +591,7 @@ def build_regions(out_dir):
     build_terrain()
     build_lobby()
     build_team_pads()
+    build_guess_arena()
     build_black_wall_and_title()
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
