@@ -16,6 +16,5 @@ execute if score #set tt_vars matches 2 run function tiktok:guess/set2
 execute if score #set tt_vars matches 3 run function tiktok:guess/set3
 tp @a[team=red] -11.5 130 0.5 90 0
 tp @a[team=green] 11.5 130 0.5 -90 0
-give @a[tag=tt_choosing] minecraft:compass 1
 tellraw @a {"text":"Игра «Угадай блок» началась!","color":"gold","bold":true}
-tellraw @a {"text":"Каждый выберите один блок из 12 перед собой: возьмите компас, наведитесь на блок и нажмите ПКМ.","color":"yellow"}
+tellraw @a {"text":"Каждый выберите один блок из 12 перед собой: сломайте его. Блок выбирается и сразу возвращается на место.","color":"yellow"}

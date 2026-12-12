@@ -1,6 +1,5 @@
-# executed as the player who right-clicked the compass on an aimed block
+# executed as the player who broke an option block
 tag @s add tt_picked
-clear @s minecraft:compass
 tellraw @a [{"selector":"@s"},{"text":" выбрал блок"}]
 execute if entity @s[team=red] run scoreboard players operation secret_r tt_vars = @s tt_hov
 execute if entity @s[team=green] run scoreboard players operation secret_g tt_vars = @s tt_hov

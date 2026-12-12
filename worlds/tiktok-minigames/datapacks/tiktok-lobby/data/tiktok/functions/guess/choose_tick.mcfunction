@@ -1,27 +1,25 @@
-# runs every tick while choosing: highlight the block the chooser aims at
-scoreboard players set @a[tag=tt_choosing] tt_hit 0
-scoreboard players set @a[tag=tt_choosing] tt_hov 0
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^0.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^1.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^1.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^2.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^2.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^3.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^3.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^4.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^4.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^5.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^5.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^6.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^6.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^7.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^7.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^8.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^8.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^9.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^9.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^10.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^10.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^11.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^11.5 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
-execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes positioned ^ ^ ^12.0 if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit
+# runs every tick while choosing: a broken option block is the team's choice
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -9 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_r0
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -7 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_r1
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -5 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_r2
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -3 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_r3
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -9 130 0 #tiktok:guess_options run function tiktok:guess/chosen_r4
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -7 130 0 #tiktok:guess_options run function tiktok:guess/chosen_r5
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -5 130 0 #tiktok:guess_options run function tiktok:guess/chosen_r6
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -3 130 0 #tiktok:guess_options run function tiktok:guess/chosen_r7
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -9 130 4 #tiktok:guess_options run function tiktok:guess/chosen_r8
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -7 130 4 #tiktok:guess_options run function tiktok:guess/chosen_r9
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -5 130 4 #tiktok:guess_options run function tiktok:guess/chosen_r10
+execute if score #state tt_state matches 1 if entity @a[team=red,tag=tt_choosing,tag=!tt_picked] unless block -3 130 4 #tiktok:guess_options run function tiktok:guess/chosen_r11
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 9 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_g0
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 7 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_g1
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 5 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_g2
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 3 130 -4 #tiktok:guess_options run function tiktok:guess/chosen_g3
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 9 130 0 #tiktok:guess_options run function tiktok:guess/chosen_g4
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 7 130 0 #tiktok:guess_options run function tiktok:guess/chosen_g5
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 5 130 0 #tiktok:guess_options run function tiktok:guess/chosen_g6
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 3 130 0 #tiktok:guess_options run function tiktok:guess/chosen_g7
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 9 130 4 #tiktok:guess_options run function tiktok:guess/chosen_g8
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 7 130 4 #tiktok:guess_options run function tiktok:guess/chosen_g9
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 5 130 4 #tiktok:guess_options run function tiktok:guess/chosen_g10
+execute if score #state tt_state matches 1 if entity @a[team=green,tag=tt_choosing,tag=!tt_picked] unless block 3 130 4 #tiktok:guess_options run function tiktok:guess/chosen_g11

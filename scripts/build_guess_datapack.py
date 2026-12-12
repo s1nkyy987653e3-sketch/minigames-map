@@ -3,7 +3,7 @@
 
 Rules implemented:
   * Round start: teams go to their sides; each side gets the same 12 blocks (random set).
-  * Choosing: hold the compass, aim at one of your own 12 blocks, right-click -> chosen.
+  * Choosing: break one of your own 12 blocks -> it is restored at once and becomes your choice.
     The chat says "<nick> выбрал блок" (no block name). The block appears on your podium.
     Duplicates are allowed.
   * Start: random first mover. Mover gets netherite pickaxe, axe, shovel.
@@ -62,45 +62,33 @@ def gen_sets():
         write(os.path.join(GUESS, f"set{i}.mcfunction"), lines)
 
 
-def gen_hit():
-    lines = ["# executed as the chooser at a point on the aim ray that hit an option block"]
-    lines.append("scoreboard players set @s tt_hit 1")
-    # outline: 12 edges of the aimed block, shown only to the chooser (force @s)
-    for axis in range(3):
-        others = [a for a in range(3) if a != axis]
-        for b in (0, 1):
-            for c in (0, 1):
-                for t in (0.0, 0.5, 1.0):
-                    off = [0.0, 0.0, 0.0]
-                    off[axis] = t
-                    off[others[0]] = float(b)
-                    off[others[1]] = float(c)
-                    o = " ".join(f"~{v:.1f}" for v in off)
-                    lines.append(
-                        f"execute align xyz positioned {o} run particle minecraft:dust 1 1 1 1 ~ ~ ~ 0 0 0 0 1 force @s")
-    # which block type is aimed at
-    for name in ALL:
-        lines.append(f"execute if block ~ ~ ~ minecraft:{name} run scoreboard players set @s tt_hov {IDX[name]}")
-    write(os.path.join(GUESS, "hit.mcfunction"), lines)
-
-
 def gen_choose_tick():
-    lines = ["# runs every tick while choosing: highlight the block the chooser aims at"]
-    lines.append("scoreboard players set @a[tag=tt_choosing] tt_hit 0")
-    lines.append("scoreboard players set @a[tag=tt_choosing] tt_hov 0")
-    for step in range(1, 25):
-        d = step * 0.5
-        lines.append(
-            "execute as @a[tag=tt_choosing,tag=!tt_picked,scores={tt_hit=0}] at @s anchored eyes "
-            f"positioned ^ ^ ^{d:.1f} if block ~ ~ ~ #tiktok:guess_options run function tiktok:guess/hit")
+    """Break-to-choose: when a chooser breaks a block of their own 12, it is restored at once
+    and that block becomes their secret choice (shown on their podium)."""
+    lines = ["# runs every tick while choosing: a broken option block is the team's choice"]
+    for side, team in (("r", "red"), ("g", "green")):
+        for k in range(12):
+            x, y, z = tile_pos(side, k)
+            lines.append(
+                f"execute if score #state tt_state matches 1 if entity @a[team={team},tag=tt_choosing,tag=!tt_picked] "
+                f"unless block {x} {y} {z} #tiktok:guess_options run function tiktok:guess/chosen_{side}{k}")
     write(os.path.join(GUESS, "choose_tick.mcfunction"), lines)
+    for side, team in (("r", "red"), ("g", "green")):
+        for k in range(12):
+            x, y, z = tile_pos(side, k)
+            fl = ["# the chooser broke this block: restore it at once and take it as the secret choice"]
+            for i, blocks in enumerate(ARENA_SETS):
+                fl.append(f"execute if score #set tt_vars matches {i} run setblock {x} {y} {z} minecraft:{blocks[k]}")
+            fl.append(f"execute as @a[team={team},tag=tt_choosing,tag=!tt_picked,limit=1] run scoreboard players operation @s tt_hov = {side}{k} tt_tile")
+            fl.append(f"execute as @a[team={team},tag=tt_choosing,tag=!tt_picked,limit=1] run function tiktok:guess/pick_do")
+            write(os.path.join(GUESS, f"chosen_{side}{k}.mcfunction"), fl)
 
 
 def gen_pick_do():
     lines = [
-        "# executed as the player who right-clicked the compass on an aimed block",
+        "# executed as the player who broke an option block",
         "tag @s add tt_picked",
-        "clear @s minecraft:compass",
+        
         'tellraw @a [{"selector":"@s"},{"text":" выбрал блок"}]',
         "execute if entity @s[team=red] run scoreboard players operation secret_r tt_vars = @s tt_hov",
         "execute if entity @s[team=green] run scoreboard players operation secret_g tt_vars = @s tt_hov",
@@ -199,20 +187,8 @@ def gen_static():
         "execute if score #set tt_vars matches 3 run function tiktok:guess/set3",
         "tp @a[team=red] -11.5 130 0.5 90 0",
         "tp @a[team=green] 11.5 130 0.5 -90 0",
-        "give @a[tag=tt_choosing] minecraft:compass 1",
         'tellraw @a {"text":"Игра «Угадай блок» началась!","color":"gold","bold":true}',
-        'tellraw @a {"text":"Каждый выберите один блок из 12 перед собой: возьмите компас, наведитесь на блок и нажмите ПКМ.","color":"yellow"}',
-    ])
-    aim = ["# compass right-clicked: re-aim at the click moment, then pick the block under the crosshair",
-           "advancement revoke @s only tiktok:pick_click",
-           "scoreboard players set @s tt_hit 0",
-           "scoreboard players set @s tt_hov 0"]
-    for d in range(1, 25):
-        aim.append(f"execute at @s anchored eyes positioned ^ ^ ^{d * 0.5:.1f} if block ~ ~ ~ #tiktok:guess_options "
-                   "unless score @s tt_hit matches 1 run function tiktok:guess/hit")
-    W("pick", aim + [
-        "execute if score #state tt_state matches 1 if entity @s[tag=tt_choosing,tag=!tt_picked] if score @s tt_hov matches 1.. run function tiktok:guess/pick_do",
-        'execute if score #state tt_state matches 1 if entity @s[tag=tt_choosing,tag=!tt_picked] unless score @s tt_hov matches 1.. run tellraw @s {"text":"Наведитесь на блок перед собой и нажмите ПКМ","color":"yellow"}',
+        'tellraw @a {"text":"Каждый выберите один блок из 12 перед собой: сломайте его. Блок выбирается и сразу возвращается на место.","color":"yellow"}',
     ])
     W("begin_play", [
         "# everyone has chosen: random first mover",
@@ -297,8 +273,6 @@ def gen_tags_and_advancements():
         "{", '  "values": [' + ", ".join(f'"minecraft:{b}"' for b in ALL) + "]", "}",
     ])
     adv = {
-        "pick_click": ("minecraft:item_used_on_block",
-                       {"item": {"items": ["minecraft:compass"]}}, "tiktok:guess/pick"),
         "pass_click": ("minecraft:player_interacted_with_entity",
                        {"entity": {"type": "minecraft:interaction", "nbt": "{Tags:[\"tt_pass\"]}"}},
                        "tiktok:guess/pass"),
@@ -313,7 +287,6 @@ def gen_tags_and_advancements():
 
 def main():
     gen_sets()
-    gen_hit()
     gen_choose_tick()
     gen_pick_do()
     gen_play_tick()
