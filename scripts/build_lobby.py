@@ -259,15 +259,103 @@ def floating_text(text, top_y, z, block):
                     put(x0 + ci * 4 + rx, top_y - ry, z, block)
 
 
+# ---------- minigame menu panel (black, like the reference screenshot) ----------
+PANEL_X = (-10, 10)            # inclusive
+PANEL_Y = (64, 78)             # inclusive
+PANEL_Z = 21                   # panel plane; players stand at z=10..19 looking south
+COL_X = [-9, -5, -1, 3, 7]     # left edge of each 3-wide column
+ROWS = [75, 70, 65]            # bottom y of each row of cells (3 high)
+COUNTER_Y = [74, 69, 64]       # strip under each row: gray "x0" tile + purple "x1" tile
+MENU = [
+    ["БОМБЕРМЕН", "РАНДОМ ШЕСТ", "ПАНДОМ", "ПРЯТКИ-ГОЛОВ", "НЕ УПАСТЬ С ВЫСОТЫ"],
+    ["ЛЕТАТЕЛЬНАЯ ДЕЛЬТА", "ВЗРЫВНОЙ ЗЕЛЬЕ", "ГОРЯЩАЯ ЛАВА", "МИНЕЙ КАРА", "ДОЖДЬ НА КОЛУ"],
+    ["ОПАСНЫЕ ВОДЫ"],
+]
+MENU_ITEMS = [
+    ["minecraft:tnt", "minecraft:firework_rocket", "minecraft:honey_bottle",
+     "minecraft:player_head", "minecraft:elytra"],
+    ["minecraft:leather_boots", "minecraft:potion", "minecraft:fire_charge",
+     "minecraft:chest", "minecraft:bundle"],
+    ["minecraft:heart_of_the_sea"],
+]
+MENU_RIGHT_COUNT = [[0, 1, 0, 1, 1], [0, 1, 1, 1, 1], [0]]   # digit on the purple tile
+
+
 def build_black_wall_and_title():
-    # black wall 5 wide x 3 high, centred on (0, 64, 21)
-    for x in range(-2, 3):
-        for y in range(64, 67):
-            put(x, y, 21, "minecraft:black_concrete")
-    # stone buttons on the front (north) face of the black wall, no logic yet
-    for x in range(-2, 3):
-        for y in range(64, 67):
-            put(x, y, 20, "minecraft:stone_button[face=wall,facing=north]")
+    # black panel background
+    for x in range(PANEL_X[0], PANEL_X[1] + 1):
+        for y in range(PANEL_Y[0], PANEL_Y[1] + 1):
+            put(x, y, PANEL_Z, "minecraft:black_concrete")
+    for r in range(3):
+        for c, name in enumerate(MENU[r]):
+            x0, yb = COL_X[c], ROWS[r]
+            for dx in range(3):
+                for dy in range(3):
+                    put(x0 + dx, yb + dy, PANEL_Z, "minecraft:polished_blackstone")
+        # counter strip
+        for c in range(len(MENU[r])):
+            x0, cy = COL_X[c], COUNTER_Y[r]
+            put(x0, cy, PANEL_Z, "minecraft:gray_concrete")
+            put(x0 + 2, cy, PANEL_Z, "minecraft:purple_concrete")
+    # nothing else on the panel blocks: the controls row is only text + frames
+
+
+def panel_entities(rng):
+    """Returns {(cx, cz): [entity compounds]} for item frames and labels of the menu."""
+    out = {}
+
+    def add(x, z, ent):
+        out.setdefault((math.floor(x / 16), math.floor(z / 16)), []).append(ent)
+
+    def stand(text, x, y, z, color="white"):
+        uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+        add(x, z, {
+            "id": (TAG_STRING, "minecraft:armor_stand"),
+            "UUID": (TAG_INT_ARRAY, uuid),
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [x, y, z])),
+            "Motion": (TAG_LIST, (TAG_DOUBLE, [0.0, 0.0, 0.0])),
+            "Rotation": (TAG_LIST, (TAG_FLOAT, [0.0, 0.0])),
+            "OnGround": (TAG_BYTE, 0), "Invisible": (TAG_BYTE, 1), "Marker": (TAG_BYTE, 1),
+            "NoGravity": (TAG_BYTE, 1), "Invulnerable": (TAG_BYTE, 1), "Silent": (TAG_BYTE, 1),
+            "CustomName": (TAG_STRING, '{"text":"%s","color":"%s","bold":true}' % (text, color)),
+            "CustomNameVisible": (TAG_BYTE, 1),
+        })
+
+    def frame(bx, by, item):
+        uuid = [rng.randrange(-2**31, 2**31) for _ in range(4)]
+        x, y, z = bx + 0.5, by + 0.5, PANEL_Z - 0.5 + 0.03
+        add(bx, PANEL_Z - 1, {
+            "id": (TAG_STRING, "minecraft:item_frame"),
+            "UUID": (TAG_INT_ARRAY, uuid),
+            "Pos": (TAG_LIST, (TAG_DOUBLE, [x, y, z])),
+            "Facing": (TAG_BYTE, 2),                 # facing north, hangs on the panel
+            "TileX": (TAG_INT, bx), "TileY": (TAG_INT, by), "TileZ": (TAG_INT, PANEL_Z - 1),
+            "Item": (TAG_COMPOUND, {"id": (TAG_STRING, item), "Count": (TAG_BYTE, 1)}),
+            "ItemRotation": (TAG_BYTE, 0),
+            "ItemDropChance": (TAG_FLOAT, 0.0),
+            "Invisible": (TAG_BYTE, 1),
+            "Fixed": (TAG_BYTE, 1),
+        })
+
+    FRONT = PANEL_Z - 1.4        # labels stand in front of the panel, closer to the spawn
+    for r in range(3):
+        yb = ROWS[r]
+        for c, name in enumerate(MENU[r]):
+            x0 = COL_X[c]
+            cx = x0 + 1.5
+            frame(x0 + 1, yb + 1, MENU_ITEMS[r][c])
+            stand(name, cx, yb + 3.4, FRONT, "white")
+            cy = COUNTER_Y[r]
+            stand("x0", x0 + 0.5, cy + 0.2, FRONT, "gray")
+            stand("x%d" % MENU_RIGHT_COUNT[r][c], x0 + 2.5, cy + 0.2, FRONT, "light_purple")
+    # controls row (row 2, columns 1..4)
+    ctl_y = ROWS[2]
+    stand("<", COL_X[1] + 1.5, ctl_y + 0.8, FRONT, "white")
+    stand("СБРОС", COL_X[2] + 1.5, ctl_y + 0.8, FRONT, "red")
+    stand(">", COL_X[3] + 1.5, ctl_y + 0.8, FRONT, "white")
+    stand("+4", COL_X[2] + 1.5, ctl_y + 3.0, FRONT, "yellow")
+    stand("ВЫБОР МИНИ-ИГР", 0.5, 80.6, FRONT, "white")
+    return out
 
 
 # ---------- chunk / region writing ----------
@@ -495,7 +583,11 @@ def build_regions(out_dir):
     for old in os.listdir(ent_dir):
         if old.endswith(".mca"):
             os.remove(os.path.join(ent_dir, old))
-    ents = {(0, 0): title_entities(random.Random(11))}
+    ents = {}
+    for (cx, cz), lst in panel_entities(random.Random(12)).items():
+        ents.setdefault((cx, cz), []).extend(lst)
+    for ent in title_entities(random.Random(11)):
+        ents.setdefault((0, 0), []).append(ent)
     for rx in (-1, 0):
         for rz in (-1, 0):
             if any(cx >> 5 == rx and cz >> 5 == rz for (cx, cz) in ents):
